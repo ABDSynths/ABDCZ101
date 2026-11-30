@@ -207,6 +207,9 @@ target_link_libraries(CZ101Emulator PRIVATE
     ABDShared::DspCore
     ABDShared::SynthCore
     ABDShared::WebView2Bridge
+    ABDShared::ScopeCoreHeaders
+    ABDShared::ScopeCore
+    ABDShared::ScopeWebAssets
     juce::juce_audio_basics
     juce::juce_audio_devices
     juce::juce_audio_formats

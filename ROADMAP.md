@@ -184,6 +184,16 @@ graph TD
 
 **Criterio de éxito**: Código compartido mantenible; CI/CD captura drift; documentación al día.
 
+#### Fase 5: Alineación con el Diccionario de Datos Común (`ABDShared` v2.0)
+> **Documentación de Referencia en `ABDShared`**:
+> - [`ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md`](file:///d:/desarrollos/ABDSynths/ABDShared/Docs/specs/COMMON_DATA_DICTIONARY_AND_INTEGRATION.md)
+> - [`ABDShared/Contracts/parameter_dictionary.schema.json`](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/parameter_dictionary.schema.json)
+> - [`ABDShared/Contracts/MidiTranslationEngine.ts`](file:///d:/desarrollos/ABDSynths/ABDShared/Contracts/MidiTranslationEngine.ts)
+
+- [ ] **5A — Limpieza de `casio_cz101_parameter_spec.json`**: Eliminar los valores residuales `"curveP0": 1, "curveP1": 0.8` en parámetros discretos (`"type": "choice"` como `LINE_SELECT`, `OSC1_WAVEFORM`, `DETUNE_OCTAVE`), que solo deben aplicar a curvas continuas exponenciales/potenciales.
+- [ ] **5B — Cabecera v2.0 y Topología `multi_part` (Line 1 / Line 2)**: Declarar `"$schema": "./parameter_dictionary.schema.json"`, `"schemaVersion": "2.0.0"`, `"modelId": "casio_cz101"`, `"topology": "multi_part"` (`Line 1` y `Line 2`: DCO, DCW, DCA de 8 etapas) y añadir `"semanticRole"` a cada parámetro.
+- [ ] **5C — Empaquetado Binario SysEx (`binaryPacking`)**: Documentar los offsets nibble-packed del volcado Casio `F0 44 00 00 70 ... F7` en `casio_cz101_parameter_spec.json` para compartirlos entre `ABDCZ101`, `ABDSharedCode/DspCore/DspCz1.h` y `ABDBankManager`.
+
 ### Principios Guía (Registrados para Referencia Futura)
 
 1. **"Por defecto, no creamos"**: Si módulo ABDSharedCode puede adaptarse, úselo; no cree desde cero. Excepción: cuando no existe equivalente y se necesita la característica.
