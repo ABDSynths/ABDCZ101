@@ -64,6 +64,22 @@ abd_add_synth_plugin(
     AU_SUBTYPE_CODE "CZ10"
 )
 
+set(CZ_ROM_BANK_SIDECAR "${CZ_ROOT}/Roland_D50.abdbank")
+if(NOT EXISTS "${CZ_ROM_BANK_SIDECAR}")
+    set(CZ_ROM_BANK_SIDECAR "${CZ_ROOT}/Tests/fixtures/Roland_D50.abdbank")
+endif()
+if(EXISTS "${CZ_ROM_BANK_SIDECAR}")
+    foreach(_tgt IN ITEMS ABDCZ101_Standalone ABDCZ101_VST3 ABDCZ101_CLAP)
+        if(TARGET ${_tgt})
+            add_custom_command(TARGET ${_tgt} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABCZ101"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CZ_ROM_BANK_SIDECAR}" "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABCZ101/Roland_D50.abdbank"
+                COMMENT "Staging Roland_D50.abdbank sidecar seed next to ${_tgt}"
+            )
+        endif()
+    endforeach()
+endif()
+
 if(WIN32 AND TARGET ABDCZ101_Standalone AND EXISTS "${CZ_ROOT}/Assets/icons/abdcz101.rc")
     target_sources(ABDCZ101_Standalone PRIVATE "${CZ_ROOT}/Assets/icons/abdcz101.rc")
 endif()
