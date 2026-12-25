@@ -1,14 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { readAppSources } from './helpers/readAppSources.js';
+import { readBankManagerSources } from './helpers/readBankManagerSources.js';
 
 describe('BNK Bank Browse mode (LCD bank/patch browser)', () => {
-  const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+  const appJs = readAppSources();
   // The LCD panel internals (keypad state machine, scroller, badge) live in the
   // extracted LCD modules (core + scroller + the BNK/MDL/Write/Setup mode
   // factories); app.js wires the factory and the engine callbacks.
   const lcdJs = [
     '../src/ui/lcdPanel.js',
+    '../src/ui/parts/lcdPanel-state.js',
+    '../src/ui/parts/lcdPanel-render.js',
+    '../src/ui/parts/lcdPanel-inactivity.js',
+    '../src/ui/parts/lcdPanel-keypad-bankmdl.js',
+    '../src/ui/parts/lcdPanel-keypad-comparewrite.js',
+    '../src/ui/parts/lcdPanel-keypad-cursorvalue.js',
+    '../src/ui/parts/lcdPanel-keypad-set.js',
+    '../src/ui/parts/lcdPanel-sync.js',
     '../src/ui/lcdScroller.js',
     '../src/ui/lcdBnkMode.js',
     '../src/ui/lcdMdlMode.js',
@@ -16,7 +26,13 @@ describe('BNK Bank Browse mode (LCD bank/patch browser)', () => {
     '../src/ui/lcdSetupMode.js'
   ].map(p => fs.readFileSync(path.resolve(__dirname, p), 'utf8')).join('\n');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
-  const css = ['lcd.css', 'keyboard.css'].map(f => fs.readFileSync(path.resolve(__dirname, '../src/styles', f), 'utf8')).join('\n');
+  const css = [
+    'parts/lcd-header.css',
+    'parts/lcd-display-a.css',
+    'parts/lcd-display-b.css',
+    'parts/lcd-chips.css',
+    'keyboard.css'
+  ].map(f => fs.readFileSync(path.resolve(__dirname, '../src/styles', f), 'utf8')).join('\n');
 
   it('index.html places the BNK button above SET in the keypad grid', () => {
     // Row 1 column 1 of the 3x2 keypad is directly above SET (row 2 col 1).
@@ -111,7 +127,7 @@ describe('BNK Bank Browse mode (LCD bank/patch browser)', () => {
   it('Bank Manager shows per-bank chips (model tag + name + occupied count)', () => {
     // Chips container lives in the Bank Manager modal; the render logic moved
     // to the extracted src/ui/bankManager.js module (post-refactor).
-    const bankJs = fs.readFileSync(path.resolve(__dirname, '../src/ui/bankManager.js'), 'utf8');
+    const bankJs = readBankManagerSources();
     expect(html).toContain('class="bank-chip-list" id="bank-chip-list"');
     expect(bankJs).toContain('const bankChipList = document.getElementById(\'bank-chip-list\');');
     expect(bankJs).toContain('const renderBankChips = () => {');
@@ -146,7 +162,7 @@ describe('BNK Bank Browse mode (LCD bank/patch browser)', () => {
     expect(lcdJs).toContain('const slot = slotOverride !== undefined ? slotOverride : (parseInt(selectPresetSlot?.value || 0) + 1);');
     // Invariant: the badge only shows in BNK, Write or Compare; every other
     // readout hides it (covers the commit() path, which resets internally).
-    expect(lcdJs).toContain('if (!lcdBnkMode && !writeManager.isActive && !lcdCompareMode) hideBnkBadge();');
+    expect(lcdJs).toContain('if (!lcdBnkMode && !writeManager.isActive && !lcdState.lcdCompareMode) hideBnkBadge();');
     expect(lcdJs).toContain('hideBnkBadge();'); // confirmWriteSave hides after commit
     expect(lcdJs).toContain('if (!ok) {');
     // CSS: bottom-left corner variant + amber overwrite slot.
@@ -155,14 +171,17 @@ describe('BNK Bank Browse mode (LCD bank/patch browser)', () => {
   });
 
   it('shows the badge in Compare mode (the compared slot)', () => {
-    // CompareManager exposes the active compared slot (0-based).
+    // CompareManager is re-exported from the canonical shared implementation,
+    // which exposes the active compared slot (0-based); the getter behavior is
+    // covered by patch-flow.test.js.
     const flow = fs.readFileSync(path.resolve(__dirname, '../src/contracts/patchFlow.js'), 'utf8');
-    expect(flow).toContain('get slot() { return active ? active.slot : null; }');
+    expect(flow).toContain("from '@abdsynths/shared/utils'");
+    expect(flow).toContain('createCompareManager');
     // The Compare LCD branch paints the badge with that slot (top-right, like BNK).
     expect(lcdJs).toContain('const cmpSlot = compareManager.slot;');
     expect(lcdJs).toContain('renderBnkBadge(cmpSlot + 1);');
     // The badge-visibility invariant also allows Compare mode.
-    expect(lcdJs).toContain('if (!lcdBnkMode && !writeManager.isActive && !lcdCompareMode) hideBnkBadge();');
+    expect(lcdJs).toContain('if (!lcdBnkMode && !writeManager.isActive && !lcdState.lcdCompareMode) hideBnkBadge();');
   });
 
   it('other LCD modes and inactivity leave Bank Browse mode', () => {

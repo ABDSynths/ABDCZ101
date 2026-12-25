@@ -10,7 +10,8 @@ export function initFilmstrips() {
     wrapper.style.position = 'relative';
     wrapper.style.width = '100%';
     wrapper.style.maxWidth = '150px';
-    wrapper.style.aspectRatio = '230 / 69';
+    // El frame real de la hoja mide 128x69 px: con 230/69 el knob salia 1,8x ancho.
+    wrapper.style.aspectRatio = '128 / 69';
     wrapper.style.margin = '6px 0';
     
     // Create sprite div
@@ -21,7 +22,7 @@ export function initFilmstrips() {
     sprite.style.left = '0';
     sprite.style.width = '100%';
     sprite.style.height = '100%';
-    sprite.style.backgroundImage = 'url("dist/ST_Fader_230x69_128f.png")'; // relative to index.html
+    sprite.style.backgroundImage = 'url("assets/ST_Fader_230x69_128f.png")'; // relative to index.html
     sprite.style.backgroundSize = '100% 12800%';
     sprite.style.backgroundPositionX = 'center';
     sprite.style.backgroundRepeat = 'no-repeat';

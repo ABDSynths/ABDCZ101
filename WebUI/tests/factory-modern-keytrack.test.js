@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { FACTORY_PRESETS } from '../src/contracts/factoryPresets.js';
 import { PARAM_MAP, PARAMETER_REGISTRY } from '../src/contracts/registry.gen.js';
+import { readAppSources } from './helpers/readAppSources.js';
 
 describe('Factory preset: Modern Key Track (Authentic Key Track source)', () => {
   it('exists in the factory bank', () => {
@@ -47,7 +48,7 @@ describe('Factory preset: Modern Key Track (Authentic Key Track source)', () => 
 describe('Preset load syncs the mode-driven UI (regression)', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8').replace(/\r\n/g, '\n');
+  const appJs = readAppSources();
   // applyModernMatrixSeeds (which calls syncModSlotBadges internally) moved to
   // src/ui/modMatrix.js during the app split; app.js keeps the load path.
   const modJs = fs.readFileSync(path.resolve(__dirname, '../src/ui/modMatrix.js'), 'utf8').replace(/\r\n/g, '\n');

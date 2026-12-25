@@ -1,7 +1,7 @@
 /* Bank Manager overlay (native BankManagerOverlay) */
 .bank-manager-box {
-  width: min(800px, 94vw); /* Increased width for two columns */
-  max-width: 800px; /* Override .modal-box max-width */
+  width: min(800px, 94vw);
+  max-width: 800px;
   display: flex;
   flex-direction: column;
 }
@@ -16,7 +16,7 @@
 .bank-manager-col {
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* Allow internal lists to scroll */
+  overflow: hidden;
 }
 
 .bank-manager-col-left {
@@ -31,8 +31,6 @@
   flex-wrap: wrap;
 }
 
-/* Active-preset row inside the Bank Manager (moved from the front panel: slot
-   dropdown + prev/next and the preset name, same IDs as before). */
 .bank-active-preset {
   border-top: 1px solid var(--border-light);
   padding-top: 8px;
@@ -46,7 +44,7 @@
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.65rem;
   letter-spacing: 1px;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
@@ -54,9 +52,9 @@
   flex: 1;
   min-width: 120px;
   font-family: 'Share Tech Mono', monospace;
-  background: var(--bg-panel);
+  background: var(--color-panel-bg);
   border: 1px solid var(--border-light);
-  color: var(--text-primary);
+  color: var(--color-text-main);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   outline: none;
@@ -71,9 +69,9 @@
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.68rem;
   letter-spacing: 1px;
-  color: var(--color-accent, #00ffcc);
-  background: rgba(0, 255, 204, 0.12);
-  border: 1px solid rgba(0, 255, 204, 0.35);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
   border-radius: 8px;
   padding: 1px 8px;
   margin-left: 6px;
@@ -91,16 +89,16 @@
   min-width: 120px;
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.78rem;
-  background: #0c0f1d;
-  color: var(--color-accent, #00ffcc);
-  border: 1px solid #1a233d;
+  background: var(--color-bg-base);
+  color: var(--color-accent);
+  border: 1px solid var(--border-light);
   border-radius: 4px;
   padding: 5px 8px;
   outline: none;
 }
 
 .bank-search-input:focus {
-  border-color: var(--color-accent, #00ffff);
+  border-color: var(--color-accent);
 }
 
 .bank-mgr-status {
@@ -108,7 +106,7 @@
   text-align: left;
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.7rem;
-  color: var(--text-secondary);
+  color: var(--color-text-muted);
   letter-spacing: 0.5px;
 }
 
@@ -121,7 +119,7 @@
   min-height: 240px;
   max-height: 50vh;
   overflow-y: auto;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(var(--color-scrim-rgb, 0, 0, 0), 0.35);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   font-family: 'Share Tech Mono', monospace;
@@ -134,16 +132,16 @@
   gap: 8px;
   padding: 6px 10px;
   cursor: context-menu;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-main) 4%, transparent);
+  color: var(--color-text-main);
 }
 
 .bank-slot-row:hover {
-  background: rgba(0, 255, 204, 0.08);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 
 .bank-slot-row.selected {
-  background: rgba(0, 255, 204, 0.18);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .bank-slot-num {

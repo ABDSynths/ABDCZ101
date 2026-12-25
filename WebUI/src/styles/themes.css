@@ -1,4 +1,13 @@
 /* ─── Theme visual effects (DesignTokens Palette.effect) ─── */
+:root {
+  --kbd-patina-sheen: rgba(255, 255, 255, 0.015);
+  --kbd-ivory-base: #f6efdd;
+  --kbd-ivory-bottom: #e6dabf;
+  --color-bnk-accent: #e8a33d;
+  --color-mdl-accent: #b388ff;
+  --color-audio-connected: #00ffcc;
+}
+
 /* Scanlines (Retro Beige, Neon Retro, Retro Terminal) */
 html.theme-effect-scanlines body::after {
   content: '';
@@ -8,23 +17,23 @@ html.theme-effect-scanlines body::after {
   z-index: 9998;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.22) 3px,
-    rgba(0, 0, 0, 0) 4px
+    transparent 0px,
+    transparent 2px,
+    rgba(var(--color-scrim-rgb, 0, 0, 0), 0.22) 3px,
+    transparent 4px
   );
   mix-blend-mode: multiply;
 }
 
 html.theme-effect-scanlines .lcd-display {
-  box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 3px 5px rgba(var(--color-scrim-rgb, 0, 0, 0), 0.35);
 }
 
 /* Glass (Apple Silicon): frosted panels */
 html.theme-effect-glass body {
   background-image:
-    radial-gradient(ellipse at 20% 10%, rgba(0, 122, 255, 0.08), transparent 60%),
-    radial-gradient(ellipse at 80% 90%, rgba(88, 86, 214, 0.08), transparent 60%);
+    radial-gradient(ellipse at 20% 10%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, color-mix(in srgb, var(--color-accent-dim) 8%, transparent), transparent 60%);
 }
 
 html.theme-effect-glass .control-panel,
@@ -32,7 +41,7 @@ html.theme-effect-glass .lcd-controls,
 html.theme-effect-glass .synth-container {
   backdrop-filter: blur(20px) saturate(1.6);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  background: color-mix(in srgb, var(--bg-panel) 55%, transparent);
+  background: color-mix(in srgb, var(--color-panel-bg) 55%, transparent);
 }
 
 html.theme-effect-glass .lcd-display {
@@ -55,11 +64,11 @@ body.drag-over::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--color-scrim-rgb, 0, 0, 0), 0.55);
+  color: var(--color-text-main);
   font-family: 'Share Tech Mono', monospace;
   font-size: 22px;
   letter-spacing: 2px;
-  border: 3px dashed var(--omega-accent, #00e5ff);
+  border: 3px dashed var(--omega-accent, var(--color-accent));
   pointer-events: none;
 }

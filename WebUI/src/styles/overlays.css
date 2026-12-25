@@ -5,10 +5,10 @@
   position: fixed;
   z-index: 3000;
   min-width: 190px;
-  background: var(--surface-elevated, #151a2b);
+  background: var(--color-surface-elevated);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 24px rgba(var(--color-scrim-rgb, 0, 0, 0), 0.6);
   padding: 4px;
   font-size: 0.82rem;
   font-family: 'Outfit', sans-serif;
@@ -18,7 +18,7 @@
   padding: 7px 12px;
   border-radius: 4px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--color-text-main);
   white-space: nowrap;
 }
 
@@ -43,22 +43,20 @@
   margin-top: 10px;
 }
 
-/* Name Editor overlay (native NameEditorOverlay: 300x150 dialog centered on a
-   semi-transparent black backdrop, #2a2a2a fill, cyan 2px border, rounded 10,
-   RENAME PRESET title in cyan, centered editor, SAVE/CANCEL buttons) */
+/* Name Editor overlay (native NameEditorOverlay) */
 .name-editor-box {
   width: 300px;
   padding: 14px 16px 16px;
-  background: #2a2a2a;
-  border: 2px solid var(--color-accent, #00ffff);
+  background: var(--color-bg-base);
+  border: 2px solid var(--color-accent);
   border-radius: 10px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 60px rgba(var(--color-scrim-rgb, 0, 0, 0), 0.6);
   text-align: center;
 }
 
 .name-editor-box h3 {
   margin: 0 0 12px;
-  color: var(--color-accent, #00ffff);
+  color: var(--color-accent);
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.95rem;
   letter-spacing: 2px;
@@ -71,17 +69,17 @@
   font-family: 'Share Tech Mono', monospace;
   font-size: 1rem;
   letter-spacing: 1px;
-  background: #0c0f1d;
-  color: var(--color-accent, #00ffcc);
-  border: 1px solid #1a233d;
+  background: var(--color-bg-base);
+  color: var(--color-accent);
+  border: 1px solid var(--border-light);
   padding: 8px 10px;
   border-radius: 4px;
   outline: none;
 }
 
 #name-editor-input:focus {
-  border-color: var(--color-accent, #00ffff);
-  box-shadow: 0 0 8px rgba(0, 255, 255, 0.25);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
 .name-editor-actions {
@@ -100,9 +98,9 @@
 .about-update-section {
   margin: 14px 0 16px;
   padding: 12px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-light, #2a3550);
-  border-radius: var(--radius-md, 6px);
+  background: rgba(var(--color-scrim-rgb, 0, 0, 0), 0.25);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
   text-align: left;
 }
 
@@ -115,7 +113,7 @@
 
 .about-update-label {
   font-size: 0.8rem;
-  color: var(--text-secondary, #9bb0c9);
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -124,7 +122,7 @@
   font-family: 'Share Tech Mono', monospace;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--color-accent, #00ffcc);
+  color: var(--color-accent);
 }
 
 .about-update-section .btn-sm {
@@ -138,19 +136,19 @@
   margin-top: 8px;
   font-size: 0.78rem;
   min-height: 1.2rem;
-  color: var(--text-secondary, #9bb0c9);
+  color: var(--color-text-muted);
 }
 
 .about-update-status.success {
-  color: #38ef7d;
+  color: var(--color-update-to);
 }
 
 .about-update-status.warning {
-  color: #ffaa00;
+  color: var(--color-warning);
 }
 
 .about-update-status.error {
-  color: #ff5252;
+  color: var(--color-danger);
 }
 
 .about-update-action {
@@ -160,9 +158,9 @@
 
 .btn-update-avail {
   display: inline-block;
-  background: linear-gradient(135deg, #11998e, #38ef7d) !important;
-  color: #000 !important;
+  background: linear-gradient(135deg, var(--color-update-from), var(--color-update-to)) !important;
+  color: var(--color-bg-base) !important;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 0 12px rgba(56, 239, 125, 0.4);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-update-to) 40%, transparent);
 }

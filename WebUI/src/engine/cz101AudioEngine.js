@@ -1,4 +1,8 @@
-// Main thread controller for ABD CZ-101 WebAssembly AudioEngine
+// Main thread controller for ABD CZ-101 WebAssembly AudioEngine.
+// El método initialize() delega la configuración del worklet en
+// parts/cz101AudioEngine-init.js para mantener este archivo < 200 líneas.
+import { setupWorklet } from './parts/cz101AudioEngine-init.js';
+
 export class CZ101AudioEngine {
   constructor() {
     this.audioCtx = null;
@@ -14,60 +18,16 @@ export class CZ101AudioEngine {
 
     this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     await this.audioCtx.audioWorklet.addModule('./src/engine/cz101Worklet.js', {
-      type: 'module'
+      type: 'module',
     });
 
     this.workletNode = new AudioWorkletNode(this.audioCtx, 'cz101-audio-worklet', {
       numberOfInputs: 0,
       numberOfOutputs: 1,
-      outputChannelCount: [2]
+      outputChannelCount: [2],
     });
 
-    return new Promise((resolve) => {
-      this.workletNode.port.onmessage = (event) => {
-        if (event.data.type === 'WASM_READY') {
-          this.isReady = true;
-          resolve(true);
-        } else if (event.data.type === 'SYSEX_LOADED') {
-          if (this.onSysExLoaded) {
-            this.onSysExLoaded(event.data.params, event.data.envelopes);
-          }
-        } else if (event.data.type === 'PRESET_LOADED') {
-          if (this.onPresetLoaded) {
-            this.onPresetLoaded(event.data.params, event.data.index, event.data.envelopes);
-          }
-        } else if (event.data.type === 'PRESET_SAVED') {
-          if (this.onPresetSaved) {
-            this.onPresetSaved(event.data.index, event.data.name);
-          }
-        } else if (event.data.type === 'BANK_LOADED') {
-          if (this.onBankLoaded) {
-            this.onBankLoaded(event.data.names, event.data.params, event.data.envelopes);
-          }
-        } else if (event.data.type === 'BANK_SAVED') {
-          if (this._bankJsonCapture) {
-            const cb = this._bankJsonCapture;
-            this._bankJsonCapture = null;
-            cb(event.data.jsonStr);
-          } else if (this.onBankSaved) {
-            this.onBankSaved(event.data.jsonStr);
-          }
-        } else if (event.data.type === 'SYSEX_SAVED') {
-          if (this.onSysExSaved) {
-            this.onSysExSaved(event.data.sysexBytes, event.data.name);
-          }
-        } else if (event.data.type === 'AUDIO_SCOPE') {
-          this.scopeSamples = event.data.data ? event.data.data.samples : event.data.samples;
-          if (this.onScopeUpdated) this.onScopeUpdated(this.scopeSamples);
-        }
-      };
-
-      this.workletNode.connect(this.audioCtx.destination);
-      this.workletNode.port.postMessage({
-        type: 'INIT_WASM',
-        data: { sampleRate: this.audioCtx.sampleRate }
-      });
-    });
+    return setupWorklet(this);
   }
 
   async resume() {
@@ -81,7 +41,7 @@ export class CZ101AudioEngine {
     this.resume();
     this.workletNode.port.postMessage({
       type: 'NOTE_ON',
-      data: { note, velocity }
+      data: { note, velocity },
     });
   }
 
@@ -89,7 +49,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'NOTE_OFF',
-      data: { note }
+      data: { note },
     });
   }
 
@@ -101,7 +61,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'MIDI_MSG',
-      data: { bytes }
+      data: { bytes },
     });
   }
 
@@ -109,7 +69,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SET_PARAM',
-      data: { paramId, value: normalizedValue }
+      data: { paramId, value: normalizedValue },
     });
   }
 
@@ -117,7 +77,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'LOAD_SYSEX',
-      data: { sysexBytes, paramIds }
+      data: { sysexBytes, paramIds },
     });
   }
 
@@ -125,7 +85,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'LOAD_PRESET',
-      data: { index, paramIds }
+      data: { index, paramIds },
     });
   }
 
@@ -133,7 +93,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SAVE_PRESET',
-      data: { index, name }
+      data: { index, name },
     });
   }
 
@@ -141,7 +101,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'LOAD_BANK',
-      data: { jsonStr, paramIds }
+      data: { jsonStr, paramIds },
     });
   }
 
@@ -149,14 +109,14 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'LOAD_FACTORY_BANK',
-      data: { paramIds }
+      data: { paramIds },
     });
   }
 
   saveBank() {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
-      type: 'SAVE_BANK'
+      type: 'SAVE_BANK',
     });
   }
 
@@ -172,7 +132,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'RENAME_PRESET',
-      data: { index, name }
+      data: { index, name },
     });
   }
 
@@ -180,7 +140,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'DELETE_PRESET',
-      data: { index }
+      data: { index },
     });
   }
 
@@ -188,7 +148,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'MOVE_PRESET',
-      data: { fromIndex, toIndex }
+      data: { fromIndex, toIndex },
     });
   }
 
@@ -196,7 +156,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SAVE_SYSEX',
-      data: { name }
+      data: { name },
     });
   }
 
@@ -204,7 +164,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SET_ENV_STAGE',
-      data: { envType, line, stage, rate, level }
+      data: { envType, line, stage, rate, level },
     });
   }
 
@@ -212,7 +172,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SET_ENV_SUSTAIN',
-      data: { envType, line, point }
+      data: { envType, line, point },
     });
   }
 
@@ -220,7 +180,7 @@ export class CZ101AudioEngine {
     if (!this.workletNode) return;
     this.workletNode.port.postMessage({
       type: 'SET_ENV_END',
-      data: { envType, line, point }
+      data: { envType, line, point },
     });
   }
 }

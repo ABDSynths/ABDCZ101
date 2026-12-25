@@ -4,6 +4,7 @@ import path from 'path';
 import CZ101DSP from '../wasm/cz101_dsp.js';
 import { createWriteManager } from '../src/contracts/patchFlow.js';
 import { seedLcdName, cycleLcdChar, finalLcdName, LCD_NAME_MAX_LEN } from '../src/contracts/lcdName.js';
+import { readAppSources } from './helpers/readAppSources.js';
 
 // Write flow integration against the REAL compiled WASM engine: the LCD keypad
 // state machine (WRT -> slot -> name -> save) drives wasm_save_preset exactly
@@ -195,13 +196,21 @@ describe('Write flow (WRT -> slot -> name -> save) against the real WASM bank', 
     // app.js wires openNameEditor into the factory deps.
     const lcd = [
       '../src/ui/lcdPanel.js',
+      '../src/ui/parts/lcdPanel-state.js',
+      '../src/ui/parts/lcdPanel-render.js',
+      '../src/ui/parts/lcdPanel-inactivity.js',
+      '../src/ui/parts/lcdPanel-keypad-bankmdl.js',
+      '../src/ui/parts/lcdPanel-keypad-comparewrite.js',
+      '../src/ui/parts/lcdPanel-keypad-cursorvalue.js',
+      '../src/ui/parts/lcdPanel-keypad-set.js',
+      '../src/ui/parts/lcdPanel-sync.js',
       '../src/ui/lcdScroller.js',
       '../src/ui/lcdBnkMode.js',
       '../src/ui/lcdMdlMode.js',
       '../src/ui/lcdWriteMode.js',
       '../src/ui/lcdSetupMode.js'
     ].map(p => fs.readFileSync(path.resolve(__dirname, p), 'utf8')).join('\n');
-    const app = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+    const app = readAppSources();
     expect(lcd).toContain("writeManager && writeManager.isActive && writeManager.state && writeManager.state.phase === 'name'");
     expect(lcd).toContain("title: 'PATCH NAME',");
     expect(lcd).toContain("value: (writeManager.state.name || '').trim(),");
@@ -214,9 +223,10 @@ describe('Write flow (WRT -> slot -> name -> save) against the real WASM bank', 
     expect(lcd).toContain('measureLcdChars(lcdLine1) >= hint.length');
     // app.js passes the overlay opener into the factory.
     expect(app).toContain('openNameEditor,');
-    // patchFlow exposes setName (sanitize through the LCD seed path).
+    // patchFlow re-exports the canonical WriteManager, whose setName sanitizes
+    // through the LCD seed path; the behavior is covered by patch-flow.test.js.
     const flow = fs.readFileSync(path.resolve(__dirname, '../src/contracts/patchFlow.js'), 'utf8');
-    expect(flow).toContain('setName(raw) {');
-    expect(flow).toContain('deps.sanitizeName');
+    expect(flow).toContain("from '@abdsynths/shared/utils'");
+    expect(flow).toContain('createWriteManager');
   });
 });

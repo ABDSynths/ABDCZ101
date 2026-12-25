@@ -1,0 +1,31 @@
+/* ABDCZ101 -- styles/keyboard-collapse.css
+ * Host-side strip behaviour for the shared collapsible keybed.
+ * The component owns the chevron and the key animations; this file only
+ * releases the fixed 180px band so the collapsed bar can shrink.
+ * Zero literal colors.
+ */
+
+.keyboard {
+  transition: height 220ms ease, min-height 220ms ease;
+}
+
+.keyboard.keyboard-collapsed {
+  height: 56px;
+  min-height: 56px;
+}
+
+.keyboard.keyboard-collapsed .keyboard-lower-section {
+  padding-block: 0;
+}
+
+.keyboard.keyboard-collapsed::after {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyboard,
+  .keyboard.keyboard-collapsed::after {
+    transition: none;
+  }
+}

@@ -14,27 +14,32 @@
 // way. Behaviour is identical to the previous file-scope statics.
 
 #include "WasmBridge.h"
-#include "../Core/VoiceManager.h"
+// Sin JUCE: el worklet compila solo C++20. Los mensajes MIDI entran por
+// abd::synth::MidiEvent, no por juce::MidiMessage.
 #include "../Core/AudioThreadSnapshot.h"
+#include "../Core/VoiceManager.h"
 #include "../DSP/Effects/EffectsChain.h"
-#include "../State/ParameterRegistry.gen.h"
 #include "../MIDI/MIDIProcessor.h"
-#include <cmath>
-#include <cstring>
+#include "../MIDI/SysExManager.h"
+#include "../State/ParameterRegistry.gen.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <string>
 #include <vector>
 
-struct WasmEnvelope {
+struct WasmEnvelope
+{
     float rates[8];
     float levels[8];
     int sustainPoint;
     int endPoint;
 };
 
-struct WasmPreset {
+struct WasmPreset
+{
     std::string name;
     std::map<std::string, float> parameters;
     WasmEnvelope pitchEnv, dcwEnv, dcaEnv;
@@ -45,13 +50,14 @@ inline CZ101::Core::VoiceManager gVoiceManager;
 inline CZ101::DSP::Effects::EffectsChain gEffectsChain;
 inline CZ101::Core::ParameterSnapshot gWasmSnapshot;
 inline bool gEffectsPrepared = false;
-inline bool gInitialized = false;
+inline bool gInitialized     = false;
 
 // Lazily-created MIDI processor (constructed on first use inside wasm_init,
 // after gVoiceManager). Handles channel filtering (MIDI_CH), pitch bend range
 // scaling (PITCH_BEND_RANGE), sustain, mod wheel and the hardcoded CC->param
 // mappings shared with the native plugin.
-inline CZ101::MIDI::MIDIProcessor& getMidiProcessor() {
+inline CZ101::MIDI::MIDIProcessor& getMidiProcessor()
+{
     static CZ101::MIDI::MIDIProcessor midiProcessor(gVoiceManager);
     return midiProcessor;
 }
@@ -59,33 +65,34 @@ inline CZ101::Core::Voice::ModulationMatrix gModulationMatrix;
 inline std::map<std::string, float> gWasmParams;
 inline std::vector<WasmPreset> gPresets(64);
 inline int gCurrentPresetIndex = 0;
-inline int gKeyTranspose = 0; // KEY_TRANSPOSE (-12..+12 semitones)
-inline int gOctave = 0;           // OCTAVE from SysEx PFLAG (-1..+1 octave = ±12 semitones)
+inline int gKeyTranspose       = 0; // KEY_TRANSPOSE (-12..+12 semitones)
+inline int gOctave             = 0; // OCTAVE from SysEx PFLAG (-1..+1 octave = ±12 semitones)
 
 // Parameter state variables for WASM DSP synchronization
 inline float gOsc1Level = 1.0f;
 inline float gOsc2Level = 1.0f;
-inline int gOsc1Wave = 0;
-inline int gOsc1Wave2 = 8; // None
-inline int gOsc1Window = 0;
-inline int gOsc2Wave = 0;
-inline int gOsc2Wave2 = 8; // None
-inline int gOsc2Window = 0;
-inline int gLineSelect = 2; // Line 1+1'
-inline float gLineMix = 0.5f;
+inline int gOsc1Wave    = 0;
+inline int gOsc1Wave2   = 8; // None
+inline int gOsc1Window  = 0;
+inline int gOsc2Wave    = 0;
+inline int gOsc2Wave2   = 8; // None
+inline int gOsc2Window  = 0;
+inline int gLineSelect  = 2; // Line 1+1'
+inline float gLineMix   = 0.5f;
 
 // Macro variables
 inline float gMacroBrilliance = 0.5f;
-inline float gMacroTone = 0.5f;
-inline float gMacroSpace = 0.0f;
-inline float gBaseReverbMix = 0.2f; // REVERB_MIX without the Space macro contribution
-inline bool gArpEnabled = false;     // raw ARP_ENABLED flag (gated by opMode at apply time)
+inline float gMacroTone       = 0.5f;
+inline float gMacroSpace      = 0.0f;
+inline float gBaseReverbMix   = 0.2f;  // REVERB_MIX without the Space macro contribution
+inline bool gArpEnabled       = false; // raw ARP_ENABLED flag (gated by opMode at apply time)
 
 // Reproduce juce::NormalisableRange::convertFrom0to1 / convertTo0to1 for a
 // non-symmetric skew factor (spec->skew, 1.0 = linear). This keeps the WASM
 // standalone engine bit-consistent with the native APVTS, where e.g.
 // MODERN_LPF_CUTOFF uses skew 0.3 (20..20000 Hz, logarithmic feel).
-inline float rawFromNormalized(const CZ101::ParameterRegistry::ParameterSpec* spec, float norm) {
+inline float rawFromNormalized(const CZ101::ParameterRegistry::ParameterSpec* spec, float norm)
+{
     const float clamped = std::clamp(norm, 0.0f, 1.0f);
     if (spec == nullptr) return clamped;
     const float range = spec->maxValue - spec->minValue;
@@ -96,7 +103,8 @@ inline float rawFromNormalized(const CZ101::ParameterRegistry::ParameterSpec* sp
     return spec->minValue + proportion * range;
 }
 
-inline float normalizedFromRaw(const CZ101::ParameterRegistry::ParameterSpec* spec, float raw) {
+inline float normalizedFromRaw(const CZ101::ParameterRegistry::ParameterSpec* spec, float raw)
+{
     if (spec == nullptr) return 0.0f;
     const float range = spec->maxValue - spec->minValue;
     if (range <= 0.0f) return 0.0f;

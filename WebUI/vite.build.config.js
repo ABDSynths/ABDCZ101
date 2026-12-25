@@ -44,8 +44,6 @@ const webUiRoot = __dirname; // .../ABDCZ101/WebUI
  * por ruta y no hay mapping de hashes embebido.
  */
 const STYLE_MARKER = '<!--CZ101_STYLE_LINKS-->';
-const JUCE_MARKER = '<!--CZ101_JUCE_TAG-->';
-const JUCE_RE = /<script\s+src="juce\.js"\s*><\/script>/;
 
 // Los `<link rel=stylesheet>` del HTML de ORIGEN, capturados tal cual en la fase
 // `pre` (con su texto y su orden) para reponerlos en la fase `post`. Variable
@@ -56,6 +54,11 @@ let capturedStyleLinks = '';
 export default defineConfig({
   root: webUiRoot,
   base: './',
+  resolve: {
+    alias: {
+      '@abdsynths/bank-manager-workspace': path.resolve(__dirname, '../../ABDBankManager/packages/workspace/src/index.js'),
+    },
+  },
   plugins: [
     {
       // Fase PRE: la hoja y el tag de JUCE salen del grafo. Los `<link>` se
@@ -71,7 +74,6 @@ export default defineConfig({
           });
 
           return stripped
-            .replace(JUCE_RE, JUCE_MARKER)
             .replace('</head>', `${STYLE_MARKER}</head>`);
         },
       },
@@ -92,8 +94,7 @@ export default defineConfig({
               .filter((chunk) => chunk !== '')
               .map((chunk) => `<link${chunk}`.replace('href="./src/styles/', 'href="./styles/'))
               .join('\n  ') + '\n  ',
-          )
-          .replace(JUCE_MARKER, '<script src="juce.js"></script>'),
+          ),
       },
     },
     {
@@ -110,13 +111,8 @@ export default defineConfig({
         const styles = path.join(webUiRoot, 'src', 'styles');
         const copied = [];
 
-        fs.mkdirSync(path.join(dist, 'styles'), { recursive: true });
-
-        for (const entry of fs.readdirSync(styles)) {
-          if (!entry.endsWith('.css')) continue;
-          fs.copyFileSync(path.join(styles, entry), path.join(dist, 'styles', entry));
-          copied.push(`styles/${entry}`);
-        }
+        fs.cpSync(styles, path.join(dist, 'styles'), { recursive: true, verbatimSymlinks: true });
+        copied.push('styles/');
 
         for (const dir of ['wasm', 'presets', 'assets', 'icons']) {
           const from = path.join(webUiRoot, dir);
@@ -133,6 +129,13 @@ export default defineConfig({
           fs.copyFileSync(from, path.join(dist, file));
           copied.push(file);
         }
+
+        // Copia el AudioWorklet y sus partes para que
+        // audioWorklet.addModule('./src/engine/cz101Worklet.js') funcione en dist/.
+        const engineSrc = path.join(webUiRoot, 'src', 'engine');
+        const engineDist = path.join(dist, 'src', 'engine');
+        fs.cpSync(engineSrc, engineDist, { recursive: true, verbatimSymlinks: true });
+        copied.push('src/engine/');
 
         console.log(`[cz101-static-copy] ${copied.length} entradas copiadas a dist/ (${copied.slice(0, 4).join(', ')}...)`);
       },

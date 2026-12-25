@@ -1,25 +1,26 @@
 #include "Reverb.h"
 
-namespace CZ101 {
-namespace DSP {
+namespace CZ101
+{
+namespace DSP
+{
 
 Reverb::Reverb()
 {
-    // Set default parameters
-    params.roomSize = 0.5f;
-    params.damping = 0.5f;
-    params.wetLevel = 0.33f;
-    params.dryLevel = 1.0f; // Normally we control mix differently, but juce::Reverb has explicit wet/dry
-    params.width = 1.0f;
+    params.roomSize   = 0.5f;
+    params.damping    = 0.5f;
+    params.wetLevel   = 0.33f;
+    params.dryLevel   = 1.0f;
+    params.width      = 1.0f;
     params.freezeMode = 0.0f;
-    
+
     reverb.setParameters(params);
 }
 
 void Reverb::prepare(double sampleRate, int samplesPerBlock)
 {
-    currentSampleRate = sampleRate;
-    reverb.setSampleRate(sampleRate);
+    currentSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+    reverb.setSampleRate(currentSampleRate);
     reverb.reset();
     (void)samplesPerBlock;
 }
@@ -32,25 +33,31 @@ void Reverb::reset()
 void Reverb::setParameters(float roomSize, float damping, float wetLevel, float dryLevel, float width)
 {
     params.roomSize = roomSize;
-    params.damping = damping;
+    params.damping  = damping;
     params.wetLevel = wetLevel;
     params.dryLevel = dryLevel;
-    params.width = width;
-    
+    params.width    = width;
+
     reverb.setParameters(params);
 }
 
-void Reverb::process(juce::AudioBuffer<float>& buffer)
+void Reverb::process(float* left, float* right, int numSamples)
 {
-    // juce::Reverb processes stereo buffers naturally
-    if (buffer.getNumChannels() == 2)
-    {
-        reverb.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), buffer.getNumSamples());
-    }
-    else if (buffer.getNumChannels() == 1)
-    {
-        reverb.processMono(buffer.getWritePointer(0), buffer.getNumSamples());
-    }
+    if (left == nullptr || numSamples <= 0)
+        return;
+
+    if (right != nullptr && right != left)
+        reverb.processStereo(left, right, numSamples);
+    else
+        reverb.processMono(left, numSamples);
+}
+
+void Reverb::process(abd::synth::AudioBlockView audio)
+{
+    if (audio.getNumChannels() == 2)
+        reverb.processStereo(audio.getWritePointer(0), audio.getWritePointer(1), audio.getNumSamples());
+    else if (audio.getNumChannels() == 1)
+        reverb.processMono(audio.getWritePointer(0), audio.getNumSamples());
 }
 
 } // namespace DSP

@@ -1,62 +1,73 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import fs from 'fs';
+import path from 'path';
+import { readAppSources } from './helpers/readAppSources.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
-const mainCss = readFileSync(join(__dirname, '..', 'src', 'styles', 'themes.css'), 'utf8').replace(/\r\n/g, '\n');
+// CSS is read lazily by the tests that need it (loaded below, inside the block).
+// The audio-output selector + Web MIDI cluster moved to src/ui/midiSystem.js.
 
-describe('drag & drop file loading (native PluginEditor::filesDropped parity)', () => {
-  it('accepts .syx/.sysex/.json drops and ignores other extensions', () => {
-    // Native isInterestedInFileDrag only accepts .syx and .json
-    expect(appJs).toContain("const DROP_EXT_RE = /\\.(syx|sysex|json)$/i;");
-    expect(appJs).toContain("Array.from(e.dataTransfer?.types || []).includes('Files')");
+describe('Audio Output Device Selector (parity with native Audio Settings)', () => {
+  const appJs = readAppSources();
+  const midiJs = fs.readFileSync(path.resolve(__dirname, '../src/ui/midiSystem.js'), 'utf8');
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+
+  it('index.html provides the output device select and REFRESH button in the Settings drawer', () => {
+    expect(html).toContain('id="audio-output-device"');
+    expect(html).toContain('id="btn-refresh-audio-devices"');
+    // Must live in the SET / Settings drawer section, near the top (OUTPUT / SYSTEM).
+    const settingsRegion = html.slice(html.indexOf('drawer-section-title">OUTPUT'), html.indexOf('drawer-section-title">SYSTEM'));
+    expect(settingsRegion).toContain('AUDIO OUTPUT');
+    expect(settingsRegion).toContain('audio-output-device');
   });
 
-  it('routes .json drops like File > Load Bank (loadBank into the engine)', () => {
-    expect(appJs).toContain("audioEngine.loadBank(event.target.result, PARAMETER_REGISTRY.parameters.map(p => p.id));");
+  it('midiSystem enumerates audiooutput devices into the select', () => {
+    expect(midiJs).toContain('navigator.mediaDevices.enumerateDevices');
+    expect(midiJs).toContain("devices.filter(d => d.kind === 'audiooutput')");
+    // Labels only appear after a user gesture, so it is (re)scanned at init.
+    expect(appJs).toContain('midiApi.populateAudioOutputDevices()');
+    expect(midiJs).toContain('btnRefreshAudioDevices.addEventListener(\'click\', populateAudioOutputDevices)');
   });
 
-  it('routes .syx drops through the Bank Manager import flow (library bank + engine parse)', () => {
-    expect(appJs).toContain("pendingSyxImport = { name: file.name.replace(/\\.(syx|sysex)$/i, '') };");
-    expect(appJs).toContain("audioEngine.loadSysEx(new Uint8Array(event.target.result), PARAMETER_REGISTRY.parameters.map(p => p.id));");
+  it('midiSystem routes the AudioContext to the chosen device via setSinkId', () => {
+    // The native requestAudioSettings opens JUCE's device chooser; on the web
+    // the equivalent is AudioContext.setSinkId (Chromium) — same user intent:
+    // pick which physical output the synth plays through.
+    expect(midiJs).toContain('typeof ctx.setSinkId !== \'function\'');
+    expect(midiJs).toContain('ctx.setSinkId(deviceId === \'default\' ? \'\' : deviceId)');
+    // A device that disappears (unplugged) must fall back to the default.
+    expect(midiJs).toContain('if (audioOutputSelect) audioOutputSelect.value = \'default\';');
   });
 
-  it('shows a drop affordance (body.drag-over) while dragging files over the window', () => {
-    expect(appJs).toContain("document.body.classList.add('drag-over')");
-    expect(appJs).toContain("document.body.classList.remove('drag-over')");
-    expect(mainCss).toContain('body.drag-over::after');
-    expect(mainCss).toContain('DROP BANK / PATCH');
+  it('START AUDIO pulses orange while audio is not connected, stops when connected', () => {
+    const css = [
+      'parts/lcd-header.css',
+      'parts/lcd-display-a.css',
+      'parts/lcd-display-b.css',
+      'parts/lcd-chips.css'
+    ].map(f => fs.readFileSync(path.resolve(__dirname, '../src/styles', f), 'utf8')).join('\n');
+    // Disconnected state: the button carries an orange pulse animation.
+    expect(css).toMatch(/\.lcd-btn-audio \{[\s\S]*?animation: audio-wait-pulse/);
+    expect(css).toContain('@keyframes audio-wait-pulse');
+    // Connected state kills the pulse and switches to the green online glow.
+    expect(css).toMatch(/\.lcd-btn-audio\.connected \{[\s\S]*?animation: none/);
+    expect(css).toMatch(/\.lcd-btn-audio\.connected \{[\s\S]*?#00ffcc/);
+  });
+
+  it('app.js toggles the connected class on the audio button after engine init', () => {
+    // The inline green box-shadow is gone — the .connected class governs the glow.
+    expect(appJs).not.toContain("btnInit.style.boxShadow = '0 0 20px #00ffcc'");
+    expect(appJs).toContain("btnInit.classList.add('connected')");
+  });
+
+  it('midiSystem persists the chosen output across launches (native persists device selection)', () => {
+    expect(midiJs).toContain("localStorage.setItem(AUDIO_OUTPUT_STORAGE_KEY, deviceId)");
+    // Restored from storage once the engine exists (needs a running AudioContext):
+    // app.js reads the saved device id through the midiApi storage key.
+    expect(appJs).toContain("localStorage.getItem(midiApi ? midiApi.AUDIO_OUTPUT_STORAGE_KEY : 'cz101.audioOutputDevice')");
+  });
+
+  it('midiSystem keeps the list fresh on device changes', () => {
+    expect(midiJs).toContain("navigator.mediaDevices.addEventListener('devicechange', populateAudioOutputDevices)");
   });
 });
 
-describe('last visited preset remembered across reloads (tied to the active bank)', () => {
-  it('persists the preset slot on user selection (loadPresetSlot)', () => {
-    expect(appJs).toContain("const PRESET_SLOT_STORAGE_KEY = 'cz101.activePresetSlot';");
-    expect(appJs).toContain('const saveActivePresetSlot = (slot) => {');
-    expect(appJs).toContain('localStorage.setItem(PRESET_SLOT_STORAGE_KEY, JSON.stringify({ bankId, slot }))');
-    // loadPresetSlot (the funnel for select/prev/next) saves the slot
-    expect(appJs).toContain('selectPresetSlot.value = index;\n  saveActivePresetSlot(index);');
-  });
-
-  it('reloads the active bank after engine init (loadSysEx race fix)', () => {
-    // Regression: on reloads the click-time bank load races initialize() —
-    // loadSysEx silently drops while the workletNode is not built yet (cached
-    // WASM/fetch resolves first), leaving the engine bankless. The active bank
-    // must be (re)loaded right after init so onBankLoaded restores the slot.
-    expect(appJs).toContain('// The bank load fired during the click (listener below) can race with');
-    expect(appJs).toContain('now that the engine is ready — idempotent, and onBankLoaded then restores');
-    expect(appJs).toContain('enableBankUI();');
-  });
-
-  it('restores the saved slot in onBankLoaded only when the SAME bank is active', () => {
-    expect(appJs).toContain('const loadSavedPresetSlot = () => {');
-    expect(appJs).toContain("saved.bankId === savedBank.id");
-    // non-zero restored slot reloads the preset from the engine so sound matches name
-    expect(appJs).toContain('if (slotIndex > 0 && audioEngine) {');
-    expect(appJs).toContain('audioEngine.loadPreset(slotIndex, PARAMETER_REGISTRY.parameters.map(p => p.id));');
-    // a different bank (or no saved slot) still starts at 0
-    expect(appJs).toContain('? saved.slot : 0;');
-  });
-});

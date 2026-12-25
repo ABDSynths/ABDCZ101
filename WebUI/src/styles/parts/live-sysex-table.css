@@ -1,0 +1,195 @@
+/* LiveSysExInspector — part 3 of 3 (body, hex table, bytes, editor, footer) */
+
+/* Área de contenido principal / Scroll */
+.sysex-inspector__body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 10px;
+  background: var(--color-bg-base);
+  font-family: 'Share Tech Mono', 'JetBrains Mono', 'Cascadia Code', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Rejilla Hexadecimal */
+.sysex-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sysex-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-main) 3%, transparent);
+}
+
+.sysex-row:hover {
+  background: color-mix(in srgb, var(--color-text-main) 3%, transparent);
+}
+
+.sysex-offset {
+  color: var(--color-text-muted);
+  padding: 2px 10px 2px 2px;
+  font-size: 11px;
+  text-align: right;
+  width: 48px;
+  user-select: none;
+  opacity: 0.8;
+}
+
+.sysex-hex-col {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.sysex-ascii-col {
+  padding: 2px 10px;
+  color: var(--color-text-muted);
+  border-left: 1px solid color-mix(in srgb, var(--color-text-main) 8%, transparent);
+  white-space: pre;
+  font-size: 11px;
+  letter-spacing: 1px;
+  user-select: text;
+}
+
+/* Celdas individuales de bytes */
+.sysex-byte {
+  display: inline-block;
+  width: 23px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  margin: 0 1.5px;
+  border-radius: 3px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.15s ease;
+  user-select: text;
+}
+
+.sysex-byte:hover {
+  background: color-mix(in srgb, var(--color-text-main) 16%, transparent);
+  color: var(--color-text-main);
+  transform: scale(1.05);
+}
+
+/* Bytes especiales de protocolo */
+.sysex-byte--sof {
+  color: var(--sysex-sof);
+  font-weight: bold;
+}
+
+.sysex-byte--eof {
+  color: var(--sysex-eof);
+  font-weight: bold;
+}
+
+.sysex-byte--mfg {
+  color: var(--sysex-mfg);
+  font-weight: bold;
+}
+
+/* Animación de mutación en vivo */
+.sysex-byte--mutated {
+  background-color: var(--sysex-highlight) !important;
+  color: var(--color-bg-base) !important;
+  font-weight: bold;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-success) 80%, transparent);
+  animation: sysex-pulse 0.8s ease-out forwards;
+}
+
+@keyframes sysex-pulse {
+  0% {
+    background-color: var(--sysex-highlight);
+    color: var(--color-bg-base);
+    transform: scale(1.1);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
+    color: var(--sysex-highlight);
+    transform: scale(1);
+  }
+}
+
+/* Edición byte a byte */
+.sysex-byte--editable {
+  cursor: text;
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+}
+
+.sysex-byte--editable:hover,
+.sysex-byte--editable:focus-visible {
+  outline-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+}
+
+/* SOF y EOX son estructurales: no se editan */
+.sysex-byte--locked {
+  cursor: not-allowed;
+}
+
+.sysex-byte--locked:hover {
+  background: transparent;
+  color: inherit;
+  transform: none;
+}
+
+.sysex-byte--editing {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  outline: 1px solid var(--sysex-highlight);
+  transform: none;
+}
+
+.sysex-byte__editor {
+  width: 23px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--sysex-highlight);
+  border-radius: 3px;
+  background: var(--color-bg-base);
+  color: var(--color-text-main);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.sysex-byte__editor--invalid {
+  border-color: var(--sysex-diff);
+  background: color-mix(in srgb, var(--color-cable-audio-out) 18%, transparent);
+  color: var(--sysex-diff);
+}
+
+/* Diferencia en modo Diff A/B */
+.sysex-byte--diff {
+  background-color: color-mix(in srgb, var(--color-cable-audio-out) 25%, transparent);
+  color: var(--sysex-diff);
+  font-weight: bold;
+  border-bottom: 2px solid var(--sysex-diff);
+}
+
+/* Barra de estado inferior */
+.sysex-inspector__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--sysex-header-bg);
+  border-top: 1px solid var(--sysex-border);
+  font-size: 11px;
+  color: var(--sysex-text-muted);
+}
+
+.sysex-inspector__feedback {
+  color: var(--sysex-highlight);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.sysex-inspector__feedback--visible {
+  opacity: 1;
+}

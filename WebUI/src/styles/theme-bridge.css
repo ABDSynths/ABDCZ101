@@ -1,0 +1,59 @@
+/* ABDCZ101 -- styles/theme-bridge.css
+ * Maps the CZ-101 legacy custom properties (contracts/themes.js + src styles)
+ * onto the suite `--color-*` tokens published by the 11 theme families.
+ * Loads every family pair so `data-theme="<family>-<dark|light>"` re-themes
+ * the whole chassis. Zero literal colors: every value is a token alias.
+ */
+
+@import '@abdsynths/shared/styles/themes/ms2000.css';
+@import '@abdsynths/shared/styles/themes/ms2000-light.css';
+@import '@abdsynths/shared/styles/themes/microkorg.css';
+@import '@abdsynths/shared/styles/themes/microkorg-light.css';
+@import '@abdsynths/shared/styles/themes/advanced.css';
+@import '@abdsynths/shared/styles/themes/advanced-light.css';
+@import '@abdsynths/shared/styles/themes/cz101.css';
+@import '@abdsynths/shared/styles/themes/cz101-light.css';
+@import '@abdsynths/shared/styles/themes/deepmind.css';
+@import '@abdsynths/shared/styles/themes/deepmind-light.css';
+@import '@abdsynths/shared/styles/themes/juno.css';
+@import '@abdsynths/shared/styles/themes/juno-light.css';
+@import '@abdsynths/shared/styles/themes/audiolab.css';
+@import '@abdsynths/shared/styles/themes/audiolab-light.css';
+@import '@abdsynths/shared/styles/themes/neuron-dark.css';
+@import '@abdsynths/shared/styles/themes/neuron-light.css';
+@import '@abdsynths/shared/styles/themes/virus-snow-dark.css';
+@import '@abdsynths/shared/styles/themes/virus-snow.css';
+@import '@abdsynths/shared/styles/themes/mc303.css';
+@import '@abdsynths/shared/styles/themes/mc303-light.css';
+@import '@abdsynths/shared/styles/themes/dr5.css';
+@import '@abdsynths/shared/styles/themes/dr5-light.css';
+
+/* Only while a suite theme is active: without data-theme the legacy inline
+ * vars from contracts/themes.js keep driving the chassis unchanged. */
+:root[data-theme] {
+  --bg-dark: var(--color-bg-base);
+  --bg-panel: var(--color-panel-bg);
+  --color-section: var(--color-panel-surface);
+  --color-surface-light: var(--color-panel-surface-elevated);
+  --color-surface-elevated: var(--color-panel-surface-elevated);
+  --border-light: var(--color-panel-border);
+  --text-primary: var(--color-text-main);
+  --text-secondary: var(--color-text-muted);
+  --text-on-accent: var(--color-on-accent, var(--color-bg-base));
+  --color-accent-2: var(--color-warning);
+  --color-accent-3: var(--color-info, var(--color-success));
+  --color-glow: var(--color-accent);
+  --color-modern: var(--color-accent-dim);
+  --omega-accent: var(--color-accent);
+  --sysex-accent: var(--color-accent);
+  --sysex-bg: var(--color-panel-bg);
+  --sysex-border: var(--color-panel-border);
+  --sysex-text: var(--color-text-main);
+  --sysex-text-muted: var(--color-text-muted);
+  --sysex-highlight: var(--color-accent-dim);
+  --sysex-diff: var(--color-warning);
+  --sysex-sof: var(--color-info, var(--color-success));
+  --sysex-eof: var(--color-info, var(--color-success));
+  --sysex-mfg: var(--color-accent-3, var(--color-accent));
+  --sysex-header-bg: var(--color-panel-surface-elevated);
+}

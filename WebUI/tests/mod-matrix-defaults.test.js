@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { MOD_MATRIX_EXAMPLE_SEEDS, isMatrixEmpty } from '../src/contracts/modMatrixDefaults.js';
+import { readAppSources } from './helpers/readAppSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
+const appJs = readAppSources();
 // The seeding logic lives in src/ui/modMatrix.js (app split); app.js still
 // owns the import of the seed contract + the load/mode-change call sites.
 const modJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'modMatrix.js'), 'utf8').replace(/\r\n/g, '\n');
@@ -60,7 +61,16 @@ describe('mod matrix example seeds (new presets in Modern)', () => {
     // onSysExLoaded + syncUiAfterParamLoad live in app.js; the opMode input /
     // change listeners moved to the LCD panel module with the mode sync.
     const appCalls = (appJs.match(/applyModernMatrixSeeds\(\);/g) || []).length;
-    const lcdJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'lcdPanel.js'), 'utf8').replace(/\r\n/g, '\n');
+    const lcdJs = [
+      'lcdPanel.js',
+      'parts/lcdPanel-state.js',
+      'parts/lcdPanel-render.js',
+      'parts/lcdPanel-sync.js',
+      'parts/lcdPanel-opmode.js',
+    ]
+      .map((f) => readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8'))
+      .join('\n')
+      .replace(/\r\n/g, '\n');
     const lcdCalls = (lcdJs.match(/applyModernMatrixSeeds\(\);/g) || []).length;
     // onSysExLoaded + syncUiAfterParamLoad (app) + opMode input + opMode change (LCD)
     expect(appCalls + lcdCalls).toBeGreaterThanOrEqual(4);

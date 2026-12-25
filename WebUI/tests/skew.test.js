@@ -5,10 +5,15 @@ import { dirname, join } from 'node:path';
 
 import { rawToNormalized, normalizedToRaw, usesSkew, PARAM_MAP } from '../src/contracts/registry.gen.js';
 
+import { readAppSources } from './helpers/readAppSources.js';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Las fuentes van en CRLF: los escaneos las normalizan a LF antes de anclar
 // (mismo truco que block-badge).
-const read = (relative) => readFileSync(join(__dirname, '..', relative), 'utf8').replace(/\r\n/g, '\n');
+const read = (relative) => {
+  if (relative === 'src/app.js') return readAppSources();
+  return readFileSync(join(__dirname, '..', relative), 'utf8').replace(/\r\n/g, '\n');
+};
 
 describe('JUCE Skew 0.3 Parity Tests', () => {
   it('should match skew 0.3 boundaries for MODERN_LPF_CUTOFF', () => {
@@ -88,3 +93,4 @@ describe('la regla de skew del proyecto, escrita una sola vez', () => {
     expect(rawToNormalized('MODERN_HPF_CUTOFF', PARAM_MAP.get('MODERN_HPF_CUTOFF').default)).toBe(0.0);
   });
 });
+

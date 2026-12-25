@@ -54,8 +54,6 @@ describe('CSS partial order (index.html ↔ main.css)', () => {
     expect(config).toContain("order: 'pre'");
     expect(config).toContain("name: 'cz101-restore-into-bundle'");
     expect(config).toContain("order: 'post'");
-    // El `juce.js` del WebView vuelve con su URL original, no con la del testigo.
-    expect(config).toContain(".replace(JUCE_MARKER, '<script src=\"juce.js\"></script>')");
   });
 
   it('every @import in main.css resolves to a real partial on disk', () => {

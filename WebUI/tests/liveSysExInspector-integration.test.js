@@ -35,14 +35,29 @@ describe('LiveSysExInspector / Integración ABDCZ101', () => {
     expect(typeof createLiveSysExInspector).toBe('function');
   });
 
-  it('los estilos live-sysex-inspector.css en WebUI están sincronizados con ABDShared', () => {
+  it('los estilos live-sysex-inspector.css están deduplicados (barril de partes tokenizadas, sin literales de color)', () => {
     const localCssPath = resolve(__dirname, '../src/styles/live-sysex-inspector.css');
     const sharedCssPath = resolve(__dirname, '../../../ABDShared/Components/LiveSysExInspector/LiveSysExInspector.css');
 
     const localCss = readFileSync(localCssPath, 'utf8');
     const sharedCss = readFileSync(sharedCssPath, 'utf8');
+    const partsCss = [
+      'parts/live-sysex-base.css',
+      'parts/live-sysex-badges.css',
+      'parts/live-sysex-table.css',
+    ]
+      .map((p) => readFileSync(resolve(__dirname, '../src/styles', p), 'utf8'))
+      .join('\n');
 
-    expect(localCss).toBe(sharedCss);
+    // Es un barril que importa las partes tokenizadas (< 200 L cada una).
+    expect(localCss).toContain('@import');
+    // Cero literales de color en la hoja local (ni barril ni partes).
+    const colorLiteral = /#[0-9a-fA-F]{3,8}|rgb\((?!\s*var)|rgba\((?!\s*var)|hsl\((?!\s*var)/;
+    expect(localCss).not.toMatch(colorLiteral);
+    expect(partsCss).not.toMatch(colorLiteral);
+    // Sincronizado con el componente compartido: conserva la clase raíz y estructura.
+    expect(partsCss).toContain('.sysex-inspector');
+    expect(sharedCss).toContain('.sysex-inspector');
   });
 
   it('la fábrica createLiveSysExInspector instancia el componente con soporte flotante', () => {

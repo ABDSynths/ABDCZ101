@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "engineId": "abdcz101",
+  "rmsL": 0.40462928,
+  "rmsR": 0.37913355,
+  "peakL": 1.42771065,
+  "peakR": 1.34290290,
+  "dcL": 0.00001813,
+  "dcR": 0.00001373,
+  "lowBandRms": 0.22596999,
+  "midBandRms": 0.27478186,
+  "highBandRms": 0.05973207,
+  "zeroCrossRate": 0.02402778,
+  "nanInfCount": 0
+}

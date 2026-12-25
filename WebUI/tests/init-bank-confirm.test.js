@@ -2,11 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readAppSources } from './helpers/readAppSources.js';
+import { readBankManagerSources } from './helpers/readBankManagerSources.js';
+import { readNavbarSources } from './helpers/readNavbarSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const appJs = readAppSources();
 // The Init Bank action moved to the extracted navbar module.
-const navbarJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'navbar.js'), 'utf8');
+const navbarJs = readNavbarSources();
 
 // Native PresetBrowser::initBank parity: the destructive factory reset shows an
 // AlertWindow ("Are you sure? This will replace all presets with factory
@@ -35,7 +38,7 @@ describe('Init Bank confirmation (native PresetBrowser::initBank parity)', () =>
 
   it('delete bank already had its confirmation (kept intact)', () => {
     // The Bank Manager CRUD lives in the extracted src/ui/bankManager.js module.
-    const bankJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'bankManager.js'), 'utf8');
+    const bankJs = readBankManagerSources();
     expect(bankJs).toContain('Delete bank "${b.name}"?');
   });
 });

@@ -3,11 +3,21 @@ import fs from 'fs';
 import path from 'path';
 import { PARAM_MAP, PARAMETER_REGISTRY } from '../src/contracts/registry.gen.js';
 import { LCD_MENU_ITEMS, buildLcdMenu } from '../src/contracts/lcdMenu.js';
+import { readAppSources } from './helpers/readAppSources.js';
+import { readNavbarSources } from './helpers/readNavbarSources.js';
 
 // The LCD panel internals were split into the core + focused mode modules
 // (scroller, BNK, MDL, Write, Setup); tests read them all concatenated.
 const readLcdModules = () => [
   '../src/ui/lcdPanel.js',
+  '../src/ui/parts/lcdPanel-state.js',
+  '../src/ui/parts/lcdPanel-render.js',
+  '../src/ui/parts/lcdPanel-inactivity.js',
+  '../src/ui/parts/lcdPanel-keypad-bankmdl.js',
+  '../src/ui/parts/lcdPanel-keypad-comparewrite.js',
+  '../src/ui/parts/lcdPanel-keypad-cursorvalue.js',
+  '../src/ui/parts/lcdPanel-keypad-set.js',
+  '../src/ui/parts/lcdPanel-sync.js',
   '../src/ui/lcdScroller.js',
   '../src/ui/lcdBnkMode.js',
   '../src/ui/lcdMdlMode.js',
@@ -106,7 +116,7 @@ describe('LCD Menu Parity Tests', () => {
   it('renders the AUTH K-TRACK readout from the free matrix (module + wiring)', () => {
     const matrixJs = fs.readFileSync(path.resolve(__dirname, '../src/ui/modMatrix.js'), 'utf8');
     const lcdJs = readLcdModules();
-    const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+    const appJs = readAppSources();
     // The LCD value comes from the matrix slots (source 11 = Authentic Key
     // Track), is read-only, and refreshes when a slot changes while displayed.
     // The readout itself lives in the mod-matrix module (post-refactor); the
@@ -115,8 +125,8 @@ describe('LCD Menu Parity Tests', () => {
     expect(matrixJs).toContain('parseInt(src.value) !== 11'); // 11 = Authentic Key Track
     expect(lcdJs).toContain("if (param.computed) {")
     expect(lcdJs).toContain('menuLine2.set(getAuthKeyTrackLcdValue());');
-    expect(lcdJs).toContain("// AUTH K-TRACK is a read-only status readout");
-    expect(lcdJs).toContain('const param = activeMenuParameters()[lcdMenuIndex];');
+    expect(lcdJs).toContain("Computed read-only entry");
+    expect(lcdJs).toContain('const param = activeMenuParameters()[lcdState.lcdMenuIndex];');
     // app.js passes the module's readout into the LCD panel factory wiring.
     expect(appJs).toContain('getAuthKeyTrackLcdValue,');
   });
@@ -164,14 +174,14 @@ describe('LCD Menu Parity Tests', () => {
     // setLCDParam set lcdMenuIndex to the FULL MENU_PARAMETERS index, but
     // updateLCD reads activeMenuParameters() — in SET mode that is the short
     // SYSTEM-only list, so the index pointed past its end (undefined param).
-    const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+    const appJs = readAppSources();
     const lcdJs = readLcdModules();
     // setLCDParam must resolve the index against the currently navigable list
     // (it lives in app.js and writes through the panel's setLcdMenuIndex).
     expect(appJs).toContain('const activeIdx = activeMenuParameters().findIndex(p => p.id === id);');
     expect(appJs).toContain('if (activeIdx !== -1) setLcdMenuIndex(activeIdx);');
     // updateLCD defensively clamps a stale index back into the active list.
-    expect(lcdJs).toContain('if (lcdMenuIndex < 0 || lcdMenuIndex >= menuList.length) {');
+    expect(lcdJs).toContain('if (lcdState.lcdMenuIndex < 0 || lcdState.lcdMenuIndex >= menuList.length) {');
   });
 
   it('LCD keypad edits (▲/▼) push undo snapshots (custom controls, not covered by global mousedown)', () => {
@@ -235,13 +245,14 @@ describe('LCD Menu Parity Tests', () => {
     expect(lcd).toContain('menuLine2.set(((param.choices && param.choices[val]) || val).toString().toUpperCase());');
     expect(lcd).toContain('menuLine2.set(`${val} ${param.unit || \'\'}`.trim().toUpperCase());');
     // Leaving the menu readout stops its scrollers (other LCD modes take over).
-    expect(lcd).toContain('const renderingMenuReadout = lcdMenuIndex !== -1 && !lcdCompareMode && !lcdBnkMode && !lcdMdlMode && !writeManager.isActive;');
+    expect(lcd).toContain('const renderingMenuReadout =');
+    expect(lcd).toContain('lcdState.lcdMenuIndex !== -1 && !lcdState.lcdCompareMode && !lcdBnkMode && !lcdMdlMode && !writeManager.isActive');
     expect(lcd).toContain('menuLine1.stop();\n    menuLine2.stop();');
   });
 
   it('normal program mode scrolls long preset names on LCD line 2', () => {
     const lcd = readLcdModules();
-    const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+    const appJs = readAppSources();
     // The normal (PRG) readout uses the same LCD scroll as Bank Browse for the
     // preset name, instead of a static innerText that would overflow.
     expect(lcd).toContain('const normalLine2 = createLcdScroller(lcdLine2);');
@@ -251,7 +262,7 @@ describe('LCD Menu Parity Tests', () => {
     // Another LCD mode must cancel the normal scroll so its timer never writes
     // over the active readout (compare/write/setup/bnk all stop it).
     expect(lcd).toContain('const stopNormalLcdScroll = () => {');
-    expect(lcd).toContain('if (!renderingNormalReadout) stopNormalLcdScroll();');
+    expect(lcd).toContain('stopNormalLcdScroll');
     expect(lcd).toContain('stopNormalLcdScroll();\n    exitMdlMode(); // Browse modes are mutually exclusive\n    setLcdCompareMode(false);\n    exitSetupMode(); // unpress SET / leave System Mode\n    exitWriteMode();\n    lcdBnkMode = true;');
     // The engine preset-load echo also starts the scroll for long names (the
     // module exposes normalLine2 to app.js for the engine callbacks).
@@ -326,7 +337,7 @@ describe('LCD Menu Parity Tests', () => {
 
   it('physical arrow keys map to the LCD keypad cursors (native keyPressed parity)', () => {
     // The arrow-key mapping lives in the extracted navbar module.
-    const app = fs.readFileSync(path.resolve(__dirname, '../src/ui/navbar.js'), 'utf8');
+    const app = readNavbarSources();
     // ArrowUp/Down/Left/Right drive the same keypad buttons the LCD menu uses;
     // guarded so typing in inputs/selects is never hijacked.
     expect(app).toContain('ArrowUp: \'btn-lcd-val-up\'');

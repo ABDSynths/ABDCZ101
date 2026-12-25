@@ -1,0 +1,167 @@
+/* LiveSysExInspector — part 2 of 3 (header title, badges, actions, meta bar) */
+
+.sysex-inspector__title-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sysex-inspector__tag {
+  display: inline-block;
+  padding: 2px 5px;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border-radius: 3px;
+  color: var(--sysex-accent);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.sysex-inspector__title {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-main);
+}
+
+.sysex-inspector__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.sysex-inspector__badge--live {
+  position: relative;
+  padding-left: 14px;
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--sysex-highlight);
+  border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.sysex-inspector__badge--live::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sysex-highlight);
+  box-shadow: 0 0 6px var(--sysex-highlight);
+  animation: sysex-blink 1.4s infinite ease-in-out;
+}
+
+@keyframes sysex-blink {
+  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+  50% { opacity: 0.3; transform: translateY(-50%) scale(0.7); }
+}
+
+.sysex-inspector__badge--diff {
+  background: color-mix(in srgb, var(--color-cable-audio-out) 15%, transparent);
+  color: var(--sysex-diff);
+  border: 1px solid color-mix(in srgb, var(--color-cable-audio-out) 40%, transparent);
+}
+
+.sysex-inspector__badge--size {
+  background: color-mix(in srgb, var(--color-text-main) 6%, transparent);
+  color: var(--sysex-text-muted);
+  border: 1px solid color-mix(in srgb, var(--color-text-main) 8%, transparent);
+}
+
+/* Acciones en la barra superior */
+.sysex-inspector__actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sysex-inspector__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: color-mix(in srgb, var(--color-text-main) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-main) 12%, transparent);
+  border-radius: 4px;
+  color: var(--sysex-text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sysex-inspector__btn:hover {
+  background: color-mix(in srgb, var(--color-text-main) 12%, transparent);
+  border-color: var(--sysex-accent);
+  color: var(--color-text-main);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.sysex-inspector__btn:active {
+  background: color-mix(in srgb, var(--color-text-main) 20%, transparent);
+  transform: translateY(1px);
+}
+
+.sysex-inspector__btn--active {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  border-color: var(--sysex-accent);
+  color: var(--color-text-main);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.sysex-inspector__btn--icon {
+  padding: 4px 7px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.sysex-inspector__btn--popout:hover {
+  background: color-mix(in srgb, var(--color-step-sky) 18%, transparent) !important;
+  border-color: var(--color-step-sky) !important;
+  color: var(--color-step-sky) !important;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-step-sky) 40%, transparent) !important;
+}
+
+.sysex-inspector__btn--close:hover {
+  background: color-mix(in srgb, var(--color-danger) 20%, transparent) !important;
+  border-color: var(--sysex-eof) !important;
+  color: var(--color-danger) !important;
+}
+
+/* Desglose semántico de cabecera */
+.sysex-inspector__meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  background: var(--color-bg-base);
+  border-bottom: 1px solid var(--sysex-border);
+  font-size: 11px;
+  font-family: 'Share Tech Mono', 'JetBrains Mono', monospace;
+}
+
+.sysex-inspector__meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sysex-inspector__meta-label {
+  color: var(--sysex-text-muted);
+}
+
+.sysex-inspector__meta-val {
+  color: var(--sysex-accent);
+  font-weight: bold;
+}

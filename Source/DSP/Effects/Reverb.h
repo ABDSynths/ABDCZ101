@@ -1,26 +1,30 @@
 #pragma once
 
-#include <juce_audio_basics/juce_audio_basics.h>
+#include <DspEffects/DspReverb.h>
+#include <SynthCore/EngineTypes.h>
 
-namespace CZ101 {
-namespace DSP {
+namespace CZ101
+{
+namespace DSP
+{
 
 class Reverb
 {
 public:
     Reverb();
-    
-    void prepare(double sampleRate, int samplesPerBlock);
+
+    void prepare(double sampleRate, int samplesPerBlock = 512);
     void reset();
-    
+
     void setParameters(float roomSize, float damping, float wetLevel, float dryLevel, float width);
-    
-    void process(juce::AudioBuffer<float>& buffer);
-    
+
+    void process(float* left, float* right, int numSamples);
+    void process(abd::synth::AudioBlockView audio);
+
 private:
-    juce::Reverb reverb;
-    juce::Reverb::Parameters params;
-    
+    abd::dsp::Reverb reverb;
+    abd::dsp::Reverb::Parameters params;
+
     double currentSampleRate = 44100.0;
 };
 

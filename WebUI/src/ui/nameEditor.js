@@ -1,67 +1,60 @@
-// Name Editor overlay (native NameEditorOverlay parity) — extracted module.
-// Styled dialog: RENAME PRESET title in cyan, centered text editor, SAVE/CANCEL
-// buttons, Enter saves / Escape cancels (native onReturnKey/onEscapeKey), shown
-// over a semi-transparent backdrop. One instance reused for every rename/move
-// entry point (bank context menu, File -> Rename Current Patch, Store to New
-// Slot) — replacing the browser prompt()/focus-select flow.
+// Name Editor modal (native NameEditorOverlay parity) — WebFrame createModalDialog.
+import { createModalDialog } from '@abdsynths/shared/components';
 
 export function createNameEditor() {
-// ─── Name Editor overlay (native NameEditorOverlay parity) ───
-// Styled dialog: RENAME PRESET title in cyan, centered text editor, SAVE/CANCEL
-// buttons, Enter saves / Escape cancels (native onReturnKey/onEscapeKey), shown
-// over a semi-transparent backdrop. One instance reused for every rename/move
-// entry point (bank context menu, File -> Rename Current Patch, Store to New
-// Slot) — replacing the browser prompt()/focus-select flow.
-const nameEditorModal = document.getElementById('name-editor-modal');
-const nameEditorTitle = document.getElementById('name-editor-title');
-const nameEditorInput = document.getElementById('name-editor-input');
-const btnNameEditorSave = document.getElementById('btn-name-editor-save');
-const btnNameEditorCancel = document.getElementById('btn-name-editor-cancel');
+  document.getElementById('name-editor-modal')?.remove();
 
-let nameEditorOnSave = null;
+  let nameEditorOnSave = null;
+  const shell = createModalDialog({
+    id: 'name-editor-modal',
+    badge: 'PRESET',
+    title: 'RENAME PRESET',
+    subtitle: 'Max 10 chars · CZ LCD',
+    className: 'cz101-name-editor-dialog',
+    width: 'min(360px, 92vw)',
+    modal: true,
+    backdropClose: true,
+    closeOnEsc: true,
+    closeLabel: 'Cancel (Esc)',
+    onClose: () => { nameEditorOnSave = null; },
+  });
 
-const openNameEditor = ({ title = 'RENAME PRESET', value = '', onSave = null }) => {
-  if (!nameEditorModal) return;
-  nameEditorTitle.innerText = title;
-  nameEditorInput.value = value;
-  nameEditorOnSave = onSave;
-  nameEditorModal.hidden = false;
-  nameEditorInput.focus();
-  nameEditorInput.select(); // native: grabKeyboardFocus() + pre-selected text
-};
+  shell.body.innerHTML = `
+    <div class="name-editor-box" style="display:flex;flex-direction:column;gap:10px;">
+      <input type="text" id="name-editor-input" maxlength="10" autocomplete="off" spellcheck="false" style="width:100%;padding:6px 10px;border-radius:4px;border:1px solid var(--color-panel-border);background:var(--color-panel-surface);color:var(--color-text-main);font-family:var(--font-mono);font-size:13px;">
+      <div class="name-editor-actions" style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" id="btn-name-editor-cancel" class="btn-glow">CANCEL</button>
+        <button type="button" id="btn-name-editor-save" class="btn-glow">SAVE</button>
+      </div>
+    </div>`;
 
-const closeNameEditor = () => {
-  if (!nameEditorModal) return;
-  nameEditorModal.hidden = true;
-  nameEditorOnSave = null;
-};
+  const nameEditorInput = shell.body.querySelector('#name-editor-input');
+  const btnNameEditorSave = shell.body.querySelector('#btn-name-editor-save');
+  const btnNameEditorCancel = shell.body.querySelector('#btn-name-editor-cancel');
 
-if (btnNameEditorSave) {
-  btnNameEditorSave.addEventListener('click', () => {
+  const closeNameEditor = () => shell.close();
+
+  const openNameEditor = ({ title = 'RENAME PRESET', value = '', onSave = null }) => {
+    shell.setTitle(title);
+    if (nameEditorInput) nameEditorInput.value = value;
+    nameEditorOnSave = onSave;
+    shell.open();
+    nameEditorInput?.focus();
+    nameEditorInput?.select();
+  };
+
+  btnNameEditorSave?.addEventListener('click', () => {
     const cb = nameEditorOnSave;
+    const val = nameEditorInput?.value ?? '';
     closeNameEditor();
-    if (cb) cb(nameEditorInput.value);
+    if (cb) cb(val);
   });
-}
 
-if (btnNameEditorCancel) {
-  btnNameEditorCancel.addEventListener('click', closeNameEditor);
-}
+  btnNameEditorCancel?.addEventListener('click', closeNameEditor);
 
-if (nameEditorInput) {
-  nameEditorInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); btnNameEditorSave && btnNameEditorSave.click(); }
-    else if (e.key === 'Escape') { e.preventDefault(); closeNameEditor(); }
+  nameEditorInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); btnNameEditorSave?.click(); }
   });
-}
-
-// Clicking the backdrop behaves like CANCEL (native: the overlay hides when the
-// dialog is dismissed; there is no other way out).
-if (nameEditorModal) {
-  nameEditorModal.addEventListener('click', (e) => {
-    if (e.target === nameEditorModal) closeNameEditor();
-  });
-}
 
   return { openNameEditor, closeNameEditor };
 }

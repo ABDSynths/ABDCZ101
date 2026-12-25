@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="cz101-dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ABD CZ-101 Phase Distortion Emulator</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Cpath d='M6 22V10l8 6V10l8 6V10l4 3v9' fill='none' stroke='%2300ffcc' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#0d0f12">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +22,6 @@
   <link rel="stylesheet" href="./src/styles/overlays.css">
   <link rel="stylesheet" href="./src/styles/themes.css">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <script src="juce.js"></script>
   <script>
     window.getJuceBackend = function() {
       if (window.__JUCE__ && window.__JUCE__.backend) return window.__JUCE__.backend;
@@ -54,20 +53,13 @@
     
     <div class="synth-panel-center">
       <!-- Screws in the central panel -->
-      <img src="./dist/screw_1.png" class="screw screw-top-left" alt="" />
-      <img src="./dist/screw_1.png" class="screw screw-bottom-left" alt="" />
-      <img src="./dist/screw_1.png" class="screw screw-top-right" alt="" />
-      <img src="./dist/screw_1.png" class="screw screw-bottom-right" alt="" />
+      <img src="./assets/screw_1.png" class="screw screw-top-left" alt="" />
+      <img src="./assets/screw_1.png" class="screw screw-bottom-left" alt="" />
+      <img src="./assets/screw_1.png" class="screw screw-top-right" alt="" />
+      <img src="./assets/screw_1.png" class="screw screw-bottom-right" alt="" />
       
       <!-- Menu Bar (native PluginEditor MenuBar: File / Edit / Mode / View / Help) -->
-      <nav class="menu-bar" id="menu-bar" aria-label="Main menu">
-        <button type="button" class="menu-trigger" data-menu="File">File</button>
-        <button type="button" class="menu-trigger" data-menu="Edit">Edit</button>
-        <button type="button" class="menu-trigger" data-menu="Mode">Mode</button>
-        <button type="button" class="menu-trigger" data-menu="View">View</button>
-        <button type="button" class="menu-trigger" data-menu="Help">Help</button>
-        <div class="menu-dropdown" id="menu-dropdown" hidden></div>
-      </nav>
+      <nav class="menu-bar" id="menu-bar" aria-label="Main menu"></nav>
 
     <!-- Brand Title (spanning full-width at the top, above screens) -->
     <div class="brand">
@@ -1129,28 +1121,6 @@
     </div>
   </div>
   <div class="block-drawer-backdrop" id="block-drawer-backdrop" hidden></div>
-
-  <!-- About dialog (native AboutDialog + AutoUpdater) -->
-  <div id="about-modal" class="modal-overlay" hidden>
-    <div class="modal-box">
-      <h3>ABD CZ-101</h3>
-      <p class="modal-sub">Phase Distortion Synthesizer — WebView2 / Web</p>
-      <p>Authentic CZ-101 / CZ-5000 / Modern engine (WASM, shared with the C++ core).</p>
-      <p id="about-build"></p>
-      <div class="about-update-section" id="about-update-section">
-        <div class="about-update-row">
-          <span class="about-update-label">Version:</span>
-          <span id="about-version-text" class="about-update-val">v1.0.0</span>
-          <button type="button" id="btn-check-updates" class="btn-glow btn-sm">CHECK FOR UPDATES</button>
-        </div>
-        <div id="about-update-status" class="about-update-status"></div>
-        <div id="about-update-action" class="about-update-action" hidden>
-          <a id="btn-download-update" class="btn-glow btn-sm btn-update-avail" href="#" target="_blank" rel="noopener noreferrer">DOWNLOAD UPDATE</a>
-        </div>
-      </div>
-      <button type="button" id="btn-about-close" class="btn-glow">CLOSE</button>
-    </div>
-  </div>
 
   <!-- Bank Manager overlay. Inspired by the ABDEEP dual-container manager:
        a bank LIBRARY (multiple named banks, each tagged with its model) with

@@ -1,8 +1,10 @@
 #include "LFO.h"
 #include <algorithm>
 
-namespace CZ101 {
-namespace DSP {
+namespace CZ101
+{
+namespace DSP
+{
 
 LFO::LFO()
 {
@@ -33,13 +35,13 @@ void LFO::setDelay(float seconds) noexcept
 
 void LFO::reset() noexcept
 {
-    phase = 0.0f;
+    phase      = static_cast<abd::synth::PhaseReal>(0.0);
     delayTimer = 0.0f; // Reset delay timer on Note On
 }
 
 void LFO::updatePhaseIncrement() noexcept
 {
-    phaseIncrement = (frequency * freqScale) / static_cast<float>(sampleRate);
+    phaseIncrement = static_cast<abd::synth::PhaseReal>((static_cast<double>(frequency) * static_cast<double>(freqScale)) / sampleRate);
 }
 
 void LFO::setFrequencyScale(float scale) noexcept
@@ -67,44 +69,49 @@ float LFO::getNextValue() noexcept
         else
         {
             // Delay finished, reset phase?
-            phase = 0.0f;
+            phase = static_cast<abd::synth::PhaseReal>(0.0);
         }
     }
-    
+
     // Calculate current position including offset
-    float currentPos = phase + phaseOffset;
+    float currentPos = static_cast<float>(phase) + phaseOffset;
     while (currentPos >= 1.0f) currentPos -= 1.0f;
     while (currentPos < 0.0f) currentPos += 1.0f;
 
     float value = 0.0f;
-    
+
     switch (currentWaveform)
     {
-        case TRIANGLE: 
-            if (currentPos < 0.25f) value = 4.0f * currentPos;
-            else if (currentPos < 0.75f) value = 2.0f - 4.0f * currentPos;
-            else value = 4.0f * currentPos - 4.0f;
+        case TRIANGLE:
+            if (currentPos < 0.25f)
+                value = 4.0f * currentPos;
+            else if (currentPos < 0.75f)
+                value = 2.0f - 4.0f * currentPos;
+            else
+                value = 4.0f * currentPos - 4.0f;
             break;
-            
+
         case SAW_UP: // Ramp Up
             value = 2.0f * currentPos - 1.0f;
             break;
-            
+
         case SAW_DOWN: // Ramp Down
             value = 1.0f - 2.0f * currentPos;
             break;
-            
+
         case SQUARE: // Trill
             value = (currentPos < 0.5f) ? 1.0f : -1.0f;
             break;
-            
-        default: value = 0.0f;
+
+        default:
+            value = 0.0f;
     }
-    
+
+    constexpr auto kOne = static_cast<abd::synth::PhaseReal>(1.0);
     phase += phaseIncrement;
-    if (phase >= 1.0f)
-        phase -= 1.0f;
-    
+    if (phase >= kOne)
+        phase -= kOne;
+
     return value;
 }
 

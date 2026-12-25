@@ -4,42 +4,48 @@
 // monolithic WasmBridge.cpp. Bank JSON + SysEx import/export live in
 // WasmBank.cpp; both share the gPresets vector + applyWasmPreset defined here.
 
-#include "WasmState.h"
-#include "../State/PresetManager.h"
-#include "../State/FactoryPresets.h"
 #include "../MIDI/SysExManager.h"
+#include "../State/FactoryPresets.h"
+#include "../State/PresetTypes.h"
+#include "WasmState.h"
 #include <algorithm>
 
-void initWasmEnvelope(WasmEnvelope& env) {
-    for (int i = 0; i < 8; ++i) {
-        env.rates[i] = 0.5f;
+void initWasmEnvelope(WasmEnvelope& env)
+{
+    for (int i = 0; i < 8; ++i)
+    {
+        env.rates[i]  = 0.5f;
         env.levels[i] = 1.0f;
     }
     env.sustainPoint = 2;
-    env.endPoint = 3;
+    env.endPoint     = 3;
 }
 
-void initWasmPitchEnvelope(WasmEnvelope& env) {
-    for (int i = 0; i < 8; ++i) {
-        env.rates[i] = 0.99f;
+void initWasmPitchEnvelope(WasmEnvelope& env)
+{
+    for (int i = 0; i < 8; ++i)
+    {
+        env.rates[i]  = 0.99f;
         env.levels[i] = 0.5f; // Unison / 0 offset
     }
     env.sustainPoint = 0;
-    env.endPoint = 0;
+    env.endPoint     = 0;
 }
 
-WasmPreset convertToWasmPreset(const CZ101::State::Preset& src) {
+WasmPreset convertToWasmPreset(const CZ101::State::Preset& src)
+{
     WasmPreset dest;
-    dest.name = src.name;
+    dest.name       = src.name;
     dest.parameters = src.parameters;
 
     auto copyEnv = [](const CZ101::State::EnvelopeData& srcEnv, WasmEnvelope& destEnv) {
-        for (int i = 0; i < 8; ++i) {
-            destEnv.rates[i] = srcEnv.rates[i];
+        for (int i = 0; i < 8; ++i)
+        {
+            destEnv.rates[i]  = srcEnv.rates[i];
             destEnv.levels[i] = srcEnv.levels[i];
         }
         destEnv.sustainPoint = srcEnv.sustainPoint;
-        destEnv.endPoint = srcEnv.endPoint;
+        destEnv.endPoint     = srcEnv.endPoint;
     };
 
     copyEnv(src.pitchEnv, dest.pitchEnv);
@@ -51,26 +57,31 @@ WasmPreset convertToWasmPreset(const CZ101::State::Preset& src) {
     return dest;
 }
 
-void initWasmPresets() {
+void initWasmPresets()
+{
     gPresets.clear();
     gPresets.reserve(CZ101::State::FACTORY_PRESET_COUNT);
-    for (int i = 0; i < CZ101::State::FACTORY_PRESET_COUNT; ++i) {
+    for (int i = 0; i < CZ101::State::FACTORY_PRESET_COUNT; ++i)
+    {
         const uint8_t* data = CZ101::State::getFactoryPresetData(i);
-        if (data != nullptr) {
+        if (data != nullptr)
+        {
             CZ101::State::Preset p;
             if (CZ101::State::FACTORY_PRESET_NAMES[i] != nullptr)
                 p.name = CZ101::State::FACTORY_PRESET_NAMES[i];
             else
                 p.name = "Preset " + std::to_string(i + 1);
             p.author = "Casio";
-            
+
             CZ101::MIDI::SysExManager::decodePatch(data, p);
-            
+
             if (CZ101::State::FACTORY_PRESET_NAMES[i] != nullptr)
                 p.name = CZ101::State::FACTORY_PRESET_NAMES[i];
-                
+
             gPresets.push_back(convertToWasmPreset(p));
-        } else {
+        }
+        else
+        {
             WasmPreset init;
             init.name = "Init " + std::to_string(i + 1);
             initWasmEnvelope(init.dcwEnv);
@@ -82,48 +93,64 @@ void initWasmPresets() {
             gPresets.push_back(init);
         }
     }
-    if (!gPresets.empty()) {
+    if (!gPresets.empty())
+    {
         gCurrentPresetIndex = 0;
         applyWasmPreset(gPresets[0]);
     }
 }
 
-void applyWasmPreset(const WasmPreset& preset) {
+void applyWasmPreset(const WasmPreset& preset)
+{
     // 1. Set parameter values
-    for (const auto& pair : preset.parameters) {
+    for (const auto& pair : preset.parameters)
+    {
         float normalized = pair.second;
         const auto* spec = CZ101::ParameterRegistry::findSpec(pair.first);
-        if (spec && (spec->maxValue > spec->minValue)) {
+        if (spec && (spec->maxValue > spec->minValue))
+        {
             normalized = normalizedFromRaw(spec, pair.second);
         }
         wasm_set_param(pair.first.c_str(), normalized);
     }
 
     // Ensure filters are fully open by default for classic presets/imports
-    if (preset.parameters.find("MODERN_LPF_CUTOFF") == preset.parameters.end()) {
+    if (preset.parameters.find("MODERN_LPF_CUTOFF") == preset.parameters.end())
+    {
         wasm_set_param("MODERN_LPF_CUTOFF", 1.0f); // 20000 Hz (fully open)
     }
-    if (preset.parameters.find("MODERN_LPF_RESO") == preset.parameters.end()) {
+    if (preset.parameters.find("MODERN_LPF_RESO") == preset.parameters.end())
+    {
         wasm_set_param("MODERN_LPF_RESO", 0.0f); // 0.0 (no resonance)
     }
-    if (preset.parameters.find("MODERN_HPF_CUTOFF") == preset.parameters.end()) {
+    if (preset.parameters.find("MODERN_HPF_CUTOFF") == preset.parameters.end())
+    {
         wasm_set_param("MODERN_HPF_CUTOFF", 0.0f); // 20 Hz (fully open)
     }
 
     // 2. Set 8-stage envelopes
     auto applyEnv = [](const WasmEnvelope& env, int type, int line) {
-        for (int i = 0; i < 8; ++i) {
-            if (type == 0) gVoiceManager.setPitchStage(line, i, env.rates[i], env.levels[i]);
-            else if (type == 1) gVoiceManager.setDCWStage(line, i, env.rates[i], env.levels[i]);
-            else if (type == 2) gVoiceManager.setDCAStage(line, i, env.rates[i], env.levels[i]);
+        for (int i = 0; i < 8; ++i)
+        {
+            if (type == 0)
+                gVoiceManager.setPitchStage(line, i, env.rates[i], env.levels[i]);
+            else if (type == 1)
+                gVoiceManager.setDCWStage(line, i, env.rates[i], env.levels[i]);
+            else if (type == 2)
+                gVoiceManager.setDCAStage(line, i, env.rates[i], env.levels[i]);
         }
-        if (type == 0) {
+        if (type == 0)
+        {
             gVoiceManager.setPitchSustainPoint(line, env.sustainPoint);
             gVoiceManager.setPitchEndPoint(line, env.endPoint);
-        } else if (type == 1) {
+        }
+        else if (type == 1)
+        {
             gVoiceManager.setDCWSustainPoint(line, env.sustainPoint);
             gVoiceManager.setDCWEndPoint(line, env.endPoint);
-        } else if (type == 2) {
+        }
+        else if (type == 2)
+        {
             gVoiceManager.setDCASustainPoint(line, env.sustainPoint);
             gVoiceManager.setDCAEndPoint(line, env.endPoint);
         }
@@ -139,48 +166,61 @@ void applyWasmPreset(const WasmPreset& preset) {
 
 extern "C" {
 
-EMSCRIPTEN_KEEPALIVE void wasm_load_factory_bank() {
+EMSCRIPTEN_KEEPALIVE void wasm_load_factory_bank()
+{
     if (!gInitialized) return;
     initWasmPresets();
 }
 
-EMSCRIPTEN_KEEPALIVE void wasm_load_preset(int index) {
+EMSCRIPTEN_KEEPALIVE void wasm_load_preset(int index)
+{
     if (!gInitialized || index < 0 || index >= (int)gPresets.size()) return;
     gCurrentPresetIndex = index;
     applyWasmPreset(gPresets[index]);
 }
 
-EMSCRIPTEN_KEEPALIVE void wasm_save_preset(int index, const char* name) {
+EMSCRIPTEN_KEEPALIVE void wasm_save_preset(int index, const char* name)
+{
     if (!gInitialized || index < 0 || index >= (int)gPresets.size() || !name) return;
     WasmPreset& p = gPresets[index];
-    p.name = name;
+    p.name        = name;
 
     // Snapshot parameters
-    for (const auto& pair : gWasmParams) {
-        const auto* spec = CZ101::ParameterRegistry::findSpec(pair.first);
-        const float rawVal = rawFromNormalized(spec, pair.second);
+    for (const auto& pair : gWasmParams)
+    {
+        const auto* spec         = CZ101::ParameterRegistry::findSpec(pair.first);
+        const float rawVal       = rawFromNormalized(spec, pair.second);
         p.parameters[pair.first] = rawVal;
     }
 
     // Snapshot envelopes
     auto snapshotEnv = [](WasmEnvelope& env, int type, int line) {
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 0; i < 8; ++i)
+        {
             float r = 0.0f, l = 0.0f;
-            if (type == 0) gVoiceManager.getPitchStage(line, i, r, l);
-            else if (type == 1) gVoiceManager.getDCWStage(line, i, r, l);
-            else if (type == 2) gVoiceManager.getDCAStage(line, i, r, l);
-            env.rates[i] = r;
+            if (type == 0)
+                gVoiceManager.getPitchStage(line, i, r, l);
+            else if (type == 1)
+                gVoiceManager.getDCWStage(line, i, r, l);
+            else if (type == 2)
+                gVoiceManager.getDCAStage(line, i, r, l);
+            env.rates[i]  = r;
             env.levels[i] = l;
         }
-        if (type == 0) {
+        if (type == 0)
+        {
             env.sustainPoint = gVoiceManager.getPitchSustainPoint(line);
-            env.endPoint = gVoiceManager.getPitchEndPoint(line);
-        } else if (type == 1) {
+            env.endPoint     = gVoiceManager.getPitchEndPoint(line);
+        }
+        else if (type == 1)
+        {
             env.sustainPoint = gVoiceManager.getDCWSustainPoint(line);
-            env.endPoint = gVoiceManager.getDCWEndPoint(line);
-        } else if (type == 2) {
+            env.endPoint     = gVoiceManager.getDCWEndPoint(line);
+        }
+        else if (type == 2)
+        {
             env.sustainPoint = gVoiceManager.getDCASustainPoint(line);
-            env.endPoint = gVoiceManager.getDCAEndPoint(line);
+            env.endPoint     = gVoiceManager.getDCAEndPoint(line);
         }
     };
 
@@ -195,15 +235,18 @@ EMSCRIPTEN_KEEPALIVE void wasm_save_preset(int index, const char* name) {
 // ─── Bank Manager preset manipulation (rename / delete / move) ───
 // The WebUI drives these from the Bank Manager context menu (right-click).
 
-EMSCRIPTEN_KEEPALIVE void wasm_rename_preset(int index, const char* name) {
+EMSCRIPTEN_KEEPALIVE void wasm_rename_preset(int index, const char* name)
+{
     if (!gInitialized || index < 0 || index >= (int)gPresets.size() || !name) return;
     gPresets[index].name = name;
 }
 
-EMSCRIPTEN_KEEPALIVE void wasm_delete_preset(int index) {
+EMSCRIPTEN_KEEPALIVE void wasm_delete_preset(int index)
+{
     if (!gInitialized || index < 0 || index >= (int)gPresets.size()) return;
     gPresets.erase(gPresets.begin() + index);
-    if (gPresets.empty()) {
+    if (gPresets.empty())
+    {
         WasmPreset init;
         init.name = "Init";
         initWasmPitchEnvelope(init.pitchEnv);
@@ -218,7 +261,8 @@ EMSCRIPTEN_KEEPALIVE void wasm_delete_preset(int index) {
         gCurrentPresetIndex = (int)gPresets.size() - 1;
 }
 
-EMSCRIPTEN_KEEPALIVE void wasm_move_preset(int fromIndex, int toIndex) {
+EMSCRIPTEN_KEEPALIVE void wasm_move_preset(int fromIndex, int toIndex)
+{
     if (!gInitialized) return;
     int size = (int)gPresets.size();
     if (fromIndex < 0 || fromIndex >= size || toIndex < 0 || toIndex >= size) return;
@@ -229,27 +273,35 @@ EMSCRIPTEN_KEEPALIVE void wasm_move_preset(int fromIndex, int toIndex) {
     gPresets.insert(gPresets.begin() + toIndex, p);
 
     // Track the active preset across the move, same as PresetManager::movePreset.
-    if (gCurrentPresetIndex == fromIndex) {
+    if (gCurrentPresetIndex == fromIndex)
+    {
         gCurrentPresetIndex = toIndex;
-    } else if (fromIndex < gCurrentPresetIndex && toIndex >= gCurrentPresetIndex) {
+    }
+    else if (fromIndex < gCurrentPresetIndex && toIndex >= gCurrentPresetIndex)
+    {
         gCurrentPresetIndex--;
-    } else if (fromIndex > gCurrentPresetIndex && toIndex <= gCurrentPresetIndex) {
+    }
+    else if (fromIndex > gCurrentPresetIndex && toIndex <= gCurrentPresetIndex)
+    {
         gCurrentPresetIndex++;
     }
 }
 
-EMSCRIPTEN_KEEPALIVE int wasm_get_preset_count() {
+EMSCRIPTEN_KEEPALIVE int wasm_get_preset_count()
+{
     if (!gInitialized) return 0;
     return (int)gPresets.size();
 }
 
-EMSCRIPTEN_KEEPALIVE void wasm_get_preset_name(int index, char* outName, int maxLen) {
+EMSCRIPTEN_KEEPALIVE void wasm_get_preset_name(int index, char* outName, int maxLen)
+{
     if (!gInitialized || index < 0 || index >= (int)gPresets.size() || !outName || maxLen <= 0) return;
     std::strncpy(outName, gPresets[index].name.c_str(), maxLen - 1);
     outName[maxLen - 1] = '\0';
 }
 
-EMSCRIPTEN_KEEPALIVE int wasm_get_current_preset_index() {
+EMSCRIPTEN_KEEPALIVE int wasm_get_current_preset_index()
+{
     if (!gInitialized) return 0;
     return gCurrentPresetIndex;
 }

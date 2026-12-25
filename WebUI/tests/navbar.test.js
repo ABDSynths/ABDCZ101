@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
 import { NAVBAR_MENUS, renderItemHtml, isItemChecked } from '../src/contracts/navbarModel.js';
 import { generateRandomPatch } from '../src/contracts/patchRandomizer.js';
+import { readNavbarSources } from './helpers/readNavbarSources.js';
 
 // Parity with the native PluginEditor MenuBar: exactly 5 menus in the same
 // order as getMenuBarNames() ({ "File", "Edit", "Mode", "View", "Help" }), and
@@ -246,7 +245,7 @@ describe('Patch randomizer (native PresetRandomizer parity)', () => {
 
   it('Help menu Manual / Wiki opens the real project repo (not a placeholder)', () => {
     // The navbar actions moved to the extracted navbar module.
-    const navbar = fs.readFileSync(path.resolve(__dirname, '../src/ui/navbar.js'), 'utf8');
+    const navbar = readNavbarSources();
     // Native item 900 (Manual / Wiki) is a stub in the C++ editor; the web
     // version must point at the actual project repository.
     expect(navbar).toContain("window.open('https://github.com/ajabadia/ABDOmegaUnified', '_blank');");
@@ -256,7 +255,7 @@ describe('Patch randomizer (native PresetRandomizer parity)', () => {
 
   it('Audio Settings action opens the SETTINGS drawer (native case 206)', () => {
     // The navbar actions moved to the extracted navbar module.
-    const navbar = fs.readFileSync(path.resolve(__dirname, '../src/ui/navbar.js'), 'utf8');
+    const navbar = readNavbarSources();
     // Native PluginEditor.cpp case 206 calls the host audio settings; the web
     // equivalent is the drawer holding the OUTPUT / AUDIO OUTPUT device select.
     expect(navbar).toContain("openBlockDrawer('model-modes', 'SETTINGS');");

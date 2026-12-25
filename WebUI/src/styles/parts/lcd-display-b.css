@@ -1,0 +1,90 @@
+/* LCD — part 2b of 4 (controls + SET/BNK/MDL buttons) */
+
+.lcd-controls {
+  display: grid;
+  grid-template-columns: repeat(5, 36px);
+  grid-template-rows: repeat(2, 28px);
+  gap: 6px;
+  background: var(--color-panel-bg);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+
+.lcd-btn-set {
+  background: var(--color-surface-light);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  letter-spacing: 0.5px;
+}
+
+/* BNK (Bank Browser): amber accent. */
+.lcd-btn-bnk {
+  background: var(--color-surface-light);
+  border-color: var(--color-bnk-accent);
+  color: var(--color-bnk-accent);
+  letter-spacing: 0.5px;
+}
+
+.lcd-btn-bnk.active {
+  background: var(--color-bnk-accent);
+  border-color: var(--color-bnk-accent);
+  color: var(--color-bg-base);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent-2) 55%, transparent);
+  transform: scale(0.97);
+}
+
+/* MDL (Model Browse): violet accent. */
+.lcd-btn-mdl {
+  background: var(--color-surface-light);
+  border-color: var(--color-mdl-accent);
+  color: var(--color-mdl-accent);
+  letter-spacing: 0.5px;
+}
+
+.lcd-btn-mdl.active {
+  background: var(--color-mdl-accent);
+  border-color: var(--color-mdl-accent);
+  color: var(--color-bg-base);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent-3) 55%, transparent);
+  transform: scale(0.97);
+}
+
+.keypad-spacer {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Pressed (System Mode active): SET stays lit. */
+.lcd-btn-set.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent, var(--color-bg-base));
+  box-shadow: 0 0 12px var(--color-accent-dim);
+  transform: scale(0.97);
+}
+
+.lcd-btn {
+  background: var(--color-surface-light);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-main);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.lcd-btn:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent, var(--color-bg-base));
+  box-shadow: 0 0 8px var(--color-accent);
+}
+
+.lcd-btn:active {
+  transform: scale(0.95);
+}

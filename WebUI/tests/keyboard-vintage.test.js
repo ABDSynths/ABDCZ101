@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { readAppSources } from './helpers/readAppSources.js';
 
 /**
  * CZ-101 vintage: el keybed es el componente COMPARTIDO @abdsynths/midi-keyb.
@@ -16,7 +17,7 @@ import path from 'path';
  *     clases del componente, no sobre un keybed propio.
  */
 describe('Vintage keyboard (aged ivory + deterministic wear)', () => {
-  const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+  const appJs = readAppSources();
   const css = fs.readFileSync(path.resolve(__dirname, '../src/styles/keyboard.css'), 'utf8');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
 

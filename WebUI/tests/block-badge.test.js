@@ -12,15 +12,20 @@ import {
   rawValueOf,
 } from '../src/ui/blockBadges.js';
 import { PARAM_MAP } from '../src/contracts/registry.gen.js';
+import { readAppSources } from './helpers/readAppSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Las fuentes llevan CRLF: los escaneos las normalizan a LF antes de anclar
 // (mismo truco que drag-drop-preset-memory / factory-modern-keytrack).
 const read = (relative) => readFileSync(join(__dirname, '..', relative), 'utf8').replace(/\r\n/g, '\n');
 const indexHtml = read('index.html');
-const appJs = read('src/app.js');
+const appJs = readAppSources();
 const drawerJs = read('src/ui/blockDrawer.js');
-const panelsCss = read('src/styles/panels.css');
+const panelsCss = [
+  read('src/styles/parts/panels-layout.css'),
+  read('src/styles/parts/panels-drawer.css'),
+  read('src/styles/parts/panels-modmatrix.css'),
+].join('\n');
 
 /** Celda falsa: el adaptador solo mira id, tagName, value y la clase `active`. */
 const cell = (id, value, active = false) => ({
@@ -201,3 +206,4 @@ describe('distintivo vivo del cajon de bloques: celdas tocadas por bloque', () =
     expect(withCells).not.toContain('mod');
   });
 });
+

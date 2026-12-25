@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readAppSources } from './helpers/readAppSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const indexHtml = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const appJs = readAppSources();
 // The matrix DOM build / badge sync moved to src/ui/modMatrix.js (app split).
 const modJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'modMatrix.js'), 'utf8');
 const registry = (await import('../src/contracts/registry.gen.js')).PARAMETER_REGISTRY.parameters;
@@ -44,7 +45,12 @@ describe('free modulation matrix (ABDEEP-style)', () => {
     expect(indexHtml).toContain('data-drawer-section="mod" data-mode="modern"');
     // The per-mode panel gating (syncModePanels) lives in the LCD panel module
     // (post-refactor); app.js wires it into the factory and the load paths.
-    const lcdJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'lcdPanel.js'), 'utf8');
+    const lcdJs = [
+      'lcdPanel.js',
+      'parts/lcdPanel-sync.js',
+    ]
+      .map((f) => readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8'))
+      .join('\n');
     expect(lcdJs).toMatch(/querySelectorAll\('\.drawer-section\[data-drawer-section="mod"\]'\)/);
     expect(lcdJs).toMatch(/sec\.style\.display = \(mode === 3\) \? '' : 'none';/);
     expect(appJs).toContain('syncModePanels,'); // wired in app.js destructuring

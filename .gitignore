@@ -1,6 +1,10 @@
 # Build directories
 build/
 Builds/
+# Build CHOC del plugin (build.bat) y de los tests (Tests\build_tests.bat)
+build-dry/
+build-tests/
+build-1452/
 cmake-build-*/
 bin/
 obj/
@@ -51,6 +55,9 @@ CONTROL_FILESCODE*.txt
 Calibration*.txt
 GoldenMaster*.txt
 *.syx
+# Los .syx de ejemplo del repo SI entran: son datos de los tests (CI pasa
+# DOCS/info/patches/cz-pack-1/Afterxylo.syx a CZ101SysExTest).
+!DOCS/info/patches/**/*.syx
 Logs/
 bundle_code/
 *.txt
@@ -66,3 +73,9 @@ playwright-report/
 build-verify/
 !.github/cppcheck-baseline.txt
 !.github/clang-format-baseline.txt
+
+# Build & local tool caches
+build*/
+.codebase-memory/
+__pycache__/
+*.pyc

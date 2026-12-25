@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { readAppSources } from './helpers/readAppSources.js';
 
 // CSS is read lazily by the tests that need it (loaded below, inside the block).
 // The audio-output selector + Web MIDI cluster moved to src/ui/midiSystem.js.
 
 describe('Audio Output Device Selector (parity with native Audio Settings)', () => {
-  const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
-  const midiJs = fs.readFileSync(path.resolve(__dirname, '../src/ui/midiSystem.js'), 'utf8');
-  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const appJs = readAppSources();
+  const midiJs = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'ui', 'midiSystem.js'), 'utf8');
+  const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
 
   it('index.html provides the output device select and REFRESH button in the Settings drawer', () => {
     expect(html).toContain('id="audio-output-device"');
@@ -38,7 +39,12 @@ describe('Audio Output Device Selector (parity with native Audio Settings)', () 
   });
 
   it('START AUDIO pulses orange while audio is not connected, stops when connected', () => {
-    const css = fs.readFileSync(path.resolve(__dirname, '../src/styles/lcd.css'), 'utf8');
+    const css = [
+      'parts/lcd-header.css',
+      'parts/lcd-display-a.css',
+      'parts/lcd-display-b.css',
+      'parts/lcd-chips.css'
+    ].map(f => fs.readFileSync(path.resolve(__dirname, '../src/styles', f), 'utf8')).join('\n');
     // Disconnected state: the button carries an orange pulse animation.
     expect(css).toMatch(/\.lcd-btn-audio \{[\s\S]*?animation: audio-wait-pulse/);
     expect(css).toContain('@keyframes audio-wait-pulse');

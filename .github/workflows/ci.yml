@@ -38,9 +38,9 @@ jobs:
           - os: windows-latest
             cmake_gen: "Visual Studio 17 2022"
 
-    # ESTE REPO NO SE COMPILE SOLO. Su CMakeLists.txt mete `../ABDSharedCode`
+    # ESTE REPO NO SE COMPILE SOLO. dry/CMakeLists.txt mete `../ABDShared/Code`
     # en los includes de tres targets, y PhaseDistOsc.h llega hasta el hermano
-    # con una ruta relativa fija, "../../../../ABDSharedCode/LutDSP/...", que
+    # con una ruta relativa fija, "../../../../ABDShared/Code/LutDSP/...", que
     # desde Source/DSP/Oscillators/ sale justo un nivel por encima del repo.
     #
     # En la maquina de desarrollo el hermano ya esta ahi, al lado, y no falta
@@ -48,16 +48,47 @@ jobs:
     # muy despues de configurar y de que el build ya hubiera empezado:
     #
     #   PhaseDistOsc.h:4:10: fatal error:
-    #     ../../../../ABDSharedCode/LutDSP/LutEvaluatorSimd.h: No such file or directory
+    #     ../../../../ABDShared/Code/LutDSP/LutEvaluatorSimd.h: No such file or directory
     #
     # Por eso los dos checkouts van a SUBCARPETAS y no a la raiz del workspace:
-    # el layout tiene que ser el del monorepo, con ABDCZ101 y ABDSharedCode al
+    # el layout tiene que ser el del monorepo, con ABDCZ101 y ABDShared al
     # mismo nivel. Es el mismo motivo, y el mismo reparto, que usa el job de
     # contratos de ABDSharedAssets para sus cuatro hermanos.
     #
     # El hermano va FIJADO a un SHA y no a una rama. Con `main`, un PR pasaria
     # en verde contra el codigo de hoy y en rojo contra el de dentro de dos
     # dias, sin que nadie haya tocado nada aqui.
+    #
+    # QUE NECESITA ESTA BUILD DEL HERMANO, MEDIDO. Solo Code/PluginWrapper
+    # (ChocWebViewHost, ClapPluginInstance, el SDK CLAP, clap-wrapper para el
+    # VST3, el SDK VST2 para el DLL y choc para la ventana web) mas las
+    # librerias DspCore, SynthCore, DspEffects y LutDSP.
+    #
+    # El pin es e49daf2, el commit que sube GuiParamWrite.h, BridgeEmitScript.h,
+    # IPluginEngine::noteOnChannel y ClapPluginInstance::syncParamCacheFromEngine.
+    # ChocWebViewHost.cpp y ClapPluginInstance.cpp incluyen las dos cabeceras
+    # nuevas, asi que el pin anterior (b152519) no compilaba esa version del
+    # wrapper: el job tenia que salir en rojo. e49daf2 es origin/main.
+    # Comprobado el 2026-12-14 en Windows: build-dry recompila los dos .cpp del
+    # wrapper contra el arbol commiteado sin un error. El job de GitHub no se ha
+    # ejecutado desde este cambio.
+    #
+    # LOS SDKs LOS BAJA EL PROPIO JOB. El hermano ignora SDKs/ en su .gitignore
+    # (y con el a SDKs/VERSIONS.json), asi que un clon limpio no trae clap,
+    # clap-wrapper, vst3sdk, libremidi, choc, miniaudio ni vst2sdk, y el
+    # configure muere en `add_subdirectory .../SDKs/clap`. El paso de abajo los
+    # clona con repo y commit escritos antes de configurar.
+    #
+    # De donde sale cada commit: los de clap, clap-wrapper, vst3sdk, libremidi
+    # y miniaudio son los de SDKs/VERSIONS.json. choc y vst2sdk no llevan
+    # commit en ese fichero (choc solo tiene la etiqueta "main-2026-12-07" y
+    # vst2sdk no tiene repo), asi que se usa el commit que coincide con la
+    # copia local, comprobado con git hash-object el 2026-12-14:
+    #   choc/gui/choc_WebView.h   57e1ebfd24761a7939f88f94981101ad2cc893d1
+    #   vst2sdk/.../aeffect.h     6d529f849929cb6177eee9b01729f2ca (md5)
+    # OJO con choc: 1c3ab9e es del 2026-10-08 y no incluye los dos commits del
+    # 2026-12-07 (foco del WebView2 y opcion de portapapeles). La copia local
+    # tampoco los tiene; si se sube el SDK, hay que mover este pin a la vez.
     defaults:
       run:
         working-directory: ABDCZ101
@@ -67,12 +98,48 @@ jobs:
       with:
         path: ABDCZ101
 
+    # El hermano se llama ABDShared y no ABDSharedCode: dry/CMakeLists.txt
+    # resuelve "../../ABDShared/Code", que es la ruta canonica de la suite.
+    # Antes se clonaba ABDSharedCode, la ruta legacy, y con la build CHOC el
+    # configure no llega a encontrar el hermano.
     - uses: actions/checkout@v7
       with:
-        repository: ajabadia/ABDSharedCode
-        ref: 3d4006a0db07771d6d39ee225f073a0ce8d3b4a1
-        path: ABDSharedCode
+        repository: ajabadia/ABDShared
+        ref: e49daf2b0ecf0059c87ada67a40971e843cc5bb4
+        path: ABDShared
         fetch-depth: 1
+
+    # Los siete SDKs que compila el wrapper. Van con --recurse-submodules
+    # porque vst3sdk trae base, pluginterfaces, public.sdk y cmake como
+    # submodulos. El checkout se hace aparte del clon para que el commit quede
+    # fijado y no la rama por defecto del repo.
+    #
+    # Si un clon falla, el paso falla: un SDK a medias da un configure que se
+    # cae mas tarde y con un error que no dice nada.
+    - name: SDKs de ABDShared (clap, clap-wrapper, vst3sdk, libremidi, choc, miniaudio, vst2sdk)
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p ABDShared/SDKs
+        clones=(
+          "clap          https://github.com/free-audio/clap         cd94482ba5941ae410809b6fbaed3bc851044270"
+          "clap-wrapper  https://github.com/free-audio/clap-wrapper eb8b1901defd9588fa4a5e66edb0d4c302760ff2"
+          "vst3sdk       https://github.com/steinbergmedia/vst3sdk  05c4a9763f311a58fe3f34b68a199e5eea92e2b4"
+          "libremidi     https://github.com/celtera/libremidi       390707b5d18b590509e823386f03fa712ef6ac1b"
+          "choc          https://github.com/Tracktion/choc          1c3ab9ed0b59a145ad6a2f38e35b601117a657b4"
+          "miniaudio     https://github.com/mackron/miniaudio       877ea4a7c2601c7b0f2a44e83dfac42e6470fea6"
+          "vst2sdk       https://github.com/sysfce2/vst-2.4-sdk     45590c1b3266c1758e408dea790a7f7d8711d0b1"
+        )
+        for entry in "${clones[@]}"; do
+          read -r name repo commit <<< "$entry"
+          dest="ABDShared/SDKs/$name"
+          rm -rf "$dest"
+          git clone --quiet --recurse-submodules "$repo" "$dest"
+          git -C "$dest" checkout --quiet "$commit"
+          git -C "$dest" submodule update --init --recursive --quiet
+          echo "$name: $repo @ $commit"
+        done
+        ls -1 ABDShared/SDKs
     
     # 1. Setup Dependencies
     #
@@ -109,80 +176,60 @@ jobs:
           libgtk-3-dev \
           libglu1-mesa-dev mesa-common-dev
 
-    # juce_add_plugin pide NEEDS_WEBVIEW2 TRUE, y el SDK de WebView2 no viene
-    # con el runner: FindWebView2.cmake de JUCE lo busca en la carpeta local de
-    # NuGet, no lo encuentra y aborta el configure con
-    #   Could NOT find WebView2 (missing: WebView2_include_dir WebView2_library)
+    # 2. WebUI dist
     #
-    # El script deja dos caminos: instalar el paquete NuGet en la carpeta del
-    # usuario, o descargarlo y pasarle JUCE_WEBVIEW2_PACKAGE_LOCATION apuntando
-    # al directorio que lo contiene. Se usa el segundo porque no depende de que
-    # el runner traiga el proveedor NuGet de PackageManagement.
-    - name: Install WebView2 SDK
-      if: runner.os == 'Windows'
-      shell: pwsh
+    # El plugin embebe WebUI/dist con embed_resources.py. dist/ esta en
+    # .gitignore, y `npm install` no sirve aqui: el package.json declara
+    # `workspace:*` y npm lo rechaza en un arbol limpio (mismo motivo que el job
+    # de vitest, mas abajo). Se deja un index.html de relleno para que el embed
+    # compile. El bundle real lo hace build.bat en local.
+    - name: WebUI dist (placeholder para el embed)
+      shell: bash
       run: |
-        # FindWebView2.cmake hace glob de "<location>/*Microsoft.Web.WebView2*"
-        # y de ahi saca build/native/include/WebView2.h y
-        # build/native/x64/WebView2LoaderStatic.lib. El paquete NuGet trae
-        # justo ese arbol, asi que se descarga y se extrae con ese nombre.
-        # Ojo: el enlace go.microsoft.com/fwlink/p/?LinkId=2124703 ya no da el
-        # SDK, redirige a MicrosoftEdgeWebview2Setup.exe, que no es un zip.
-        $version = "1.0.4258.31"
-        $root = Join-Path $env:RUNNER_TEMP "webview2"
-        $pkg = Join-Path $root "Microsoft.Web.WebView2"
-        New-Item -ItemType Directory -Force -Path $pkg | Out-Null
-        $zip = Join-Path $env:RUNNER_TEMP "webview2.zip"
-        $url = "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg"
-        Invoke-WebRequest -Uri $url -OutFile $zip
-        Expand-Archive -Path $zip -DestinationPath $pkg -Force
-        $esperados = @(
-          (Join-Path $pkg "build/native/include/WebView2.h"),
-          (Join-Path $pkg "build/native/x64/WebView2LoaderStatic.lib")
-        )
-        foreach ($f in $esperados) {
-          if (-not (Test-Path $f)) {
-            Write-Error "Falta $f en el paquete de WebView2: la descarga ha fallado"
-            exit 1
-          }
-        }
-        Write-Host "Raiz del SDK: $root"
-        "WEBVIEW2_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        mkdir -p WebUI/dist
+        [ -f WebUI/dist/index.html ] || echo '<!-- CI: bundle no disponible -->' > WebUI/dist/index.html
 
-    # 2. Configure CMake
-    - name: Configure CMake
-      run: cmake -S . -B build -DJUCE_BUILD_EXTRAS=ON -DCMAKE_BUILD_TYPE=Release -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ env.WEBVIEW2_ROOT }}"
+    # 3. Configure CMake: dos entradas, igual que en local
+    #    - dry/    : plugin CHOC (CLAP, VST3, VST2, Standalone). Sin JUCE.
+    #                Es lo que configura build.bat.
+    #    - Tests/  : los cinco tests C++. Necesitan JUCE, que se baja por
+    #                FetchContent al pin 8.0.4.
+    - name: Configure plugin (CHOC, sin JUCE)
+      run: cmake -S dry -B build-dry -G "${{ matrix.cmake_gen }}" -DCMAKE_BUILD_TYPE=Release
 
-    # 3. Build Plugin & Tests
-    - name: Build
-      run: cmake --build build --config Release
+    - name: Configure tests (JUCE 8.0.4)
+      run: cmake -S Tests -B build-tests -G "${{ matrix.cmake_gen }}" -DCMAKE_BUILD_TYPE=Release
 
-    # 4. Run Unit Tests (SysEx + Snapshot DSP)
+    # 4. Build
+    - name: Build plugin
+      run: cmake --build build-dry --config Release --parallel
+
+    - name: Build tests
+      run: cmake --build build-tests --config Release --parallel
+
+    # 5. Run Unit Tests (SysEx, SysExRoundTrip, SnapshotDSP, Cz101Params,
+    #    GoldenMaster). Tests/CMakeLists.txt registra los cinco en ctest y le
+    #    pasa a CZ101SysExTest un .syx real del repo: su main() devuelve 1 si no
+    #    recibe fichero.
+    #
+    #    Ya no se buscan binarios a mano en build/: esa carpeta era la build
+    #    JUCE. Ahora hay dos: build-dry (plugin) y build-tests (tests), y las
+    #    rutas de los ejecutables las resuelve ctest, incluidas las de los
+    #    targets de juce_add_console_app, que van a su carpeta de artefactos.
     - name: Run Unit Tests
       shell: bash
       run: |
-        # CZ101SysExTest no se vale solo: su main() devuelve 1 y se limita a
-        # imprimir "Usage: CZ101SysExTest <path_to_syx_file>" si no le pasan un
-        # fichero. Le damos uno de verdad del repo.
-        #
-        # Las rutas no son las mismas por dos motivos. Con MSVC el generador es
-        # multi-config, asi que todo lleva build/Release/ delante. Y ademas
-        # CZ101SnapshotDSPTest lo crea juce_add_console_app, que le pone
-        # RUNTIME_OUTPUT_DIRECTORY y lo manda a su propia carpeta de artefactos;
-        # solo los dos add_executable a mano se quedan en la raiz de build.
-        if [ "$RUNNER_OS" == "Windows" ]; then
-          SYSEX="./build/Release/CZ101SysExTest.exe"
-          ROUNDTRIP="./build/Release/CZ101SysExRoundTripTest.exe"
-          SNAPSHOT="./build/CZ101SnapshotDSPTest_artefacts/Release/CZ101SnapshotDSPTest.exe"
-        else
-          SYSEX="./build/CZ101SysExTest"
-          ROUNDTRIP="./build/CZ101SysExRoundTripTest"
-          SNAPSHOT="./build/CZ101SnapshotDSPTest_artefacts/Release/CZ101SnapshotDSPTest"
+        set -e
+        # El .syx de ejemplo esta versionado aunque el .gitignore tenga `*.syx`:
+        # las reglas de ignore solo afectan a lo NO rastreado. Si el fichero
+        # falta aqui es que salio del indice, y entonces Tests/CMakeLists.txt no
+        # registra SysExParse y ctest pasaria con 4 pruebas sin avisar.
+        syx="DOCS/info/patches/cz-pack-1/Afterxylo.syx"
+        if [ ! -f "$syx" ]; then
+          echo "::error title=SysEx::falta $syx: sin el, SysExParse no se ejecuta."
+          exit 1
         fi
-
-        "$SYSEX" ./DOCS/info/patches/cz-pack-1/Afterxylo.syx
-        "$ROUNDTRIP"
-        "$SNAPSHOT"
+        ctest --test-dir build-tests -C Release --output-on-failure
 
     # BLOQUEANTE CON BASELINE desde el 2026-10-12. La deuda se midio ese
     # mismo dia en local con cppcheck 2.21 sobre Source/ con ESTE comando
@@ -310,35 +357,10 @@ jobs:
         echo "::notice title=cppcheck::sin hallazgos nuevos ($(grep -cv '^#' "$bl") firmas baseladas, ${obsoletas} obsoletas)."
         rm -f "$bl"
         exit 0
-    # 5. Run Offline Golden Master Verification
-    # (Requires Standalone to be built)
-    - name: Generate Golden Master
-      shell: bash
-      run: |
-        echo "Running Offline Render..."
-        # Locate Standalone executable
-        if [ "$RUNNER_OS" == "Windows" ]; then
-          EXE_PATH="./build/Release/CZ101Emulator.exe" # Actually Standalone is usually named CZ101Emulator_Standalone? Or just product name.
-          # Config says PRODUCT_NAME "CZ-101 Emulator" -> "CZ-101 Emulator.exe"?
-          # JUCE Default: Standalone target name is usually ProjectName_Standalone?
-          # Actually CMake target is `CZ101Emulator_Standalone` usually.
-          # Let's check listing if possible, but assuming standard JUCE CMake behavior:
-          # If 'copy_plugin_after_build' is off.
-          # Try to run it.
-          # Note: We might not have the golden master verification fully automated yet without the WAV comparison tool,
-          # but we can ensuring it RUNS without crashing.
-          # $EXE_PATH --render-gold
-        else
-          # Linux
-          # ./build/CZ101Emulator_Standalone --render-gold
-          echo "Skipping Render on Linux for now (headless setup varies)"
-        fi
-        
-    # 6. Upload Artifacts (Optional)
-    # - uses: actions/upload-artifact@v7
-    #   with:
-    #     name: golden-master-${{ matrix.os }}
-    #     path: golden_master.wav
+    # NOTA: el paso viejo "Generate Golden Master" se borro. Buscaba
+    # ./build/Release/CZ101Emulator.exe, que ya no existe (el binario nativo de
+    # JUCE), y en la practica solo imprimia texto. El analisis de audio de los
+    # 64 presets lo hace ahora el target CZ101GoldenMaster dentro de ctest.
 
   # ----------------------------------------------------------------------------
   # WEBUI (vitest) — BLOQUEANTE. Este repo tenia los tests de la WebUI (389, en

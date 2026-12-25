@@ -1,13 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { readAppSources } from './helpers/readAppSources.js';
 
 describe('MDL Model Browse mode + generic LCD scroller', () => {
-  const appJs = fs.readFileSync(path.resolve(__dirname, '../src/app.js'), 'utf8');
+  const appJs = readAppSources();
   // The keypad state machine + scroller live in the extracted LCD modules
   // (core + generic scroller + the MDL mode factory).
   const lcdJs = [
     '../src/ui/lcdPanel.js',
+    '../src/ui/parts/lcdPanel-state.js',
+    '../src/ui/parts/lcdPanel-render.js',
+    '../src/ui/parts/lcdPanel-inactivity.js',
+    '../src/ui/parts/lcdPanel-keypad-bankmdl.js',
+    '../src/ui/parts/lcdPanel-keypad-comparewrite.js',
+    '../src/ui/parts/lcdPanel-keypad-cursorvalue.js',
+    '../src/ui/parts/lcdPanel-keypad-set.js',
+    '../src/ui/parts/lcdPanel-sync.js',
     '../src/ui/lcdScroller.js',
     '../src/ui/lcdBnkMode.js',
     '../src/ui/lcdMdlMode.js',
@@ -15,7 +24,12 @@ describe('MDL Model Browse mode + generic LCD scroller', () => {
     '../src/ui/lcdSetupMode.js'
   ].map(p => fs.readFileSync(path.resolve(__dirname, p), 'utf8')).join('\n');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
-  const css = fs.readFileSync(path.resolve(__dirname, '../src/styles/lcd.css'), 'utf8');
+  const css = [
+    'parts/lcd-header.css',
+    'parts/lcd-display-a.css',
+    'parts/lcd-display-b.css',
+    'parts/lcd-chips.css'
+  ].map(f => fs.readFileSync(path.resolve(__dirname, '../src/styles', f), 'utf8')).join('\n');
 
   it('index.html places the MDL button next to BNK in the keypad grid', () => {
     const row1 = html.slice(html.indexOf('Row 1'), html.indexOf('Row 2'));

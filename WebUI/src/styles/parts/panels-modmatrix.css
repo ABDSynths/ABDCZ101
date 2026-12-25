@@ -1,0 +1,100 @@
+/* Control Surface Panels — part 3 of 3 (mod matrix + globals) */
+
+.drawer-hint {
+  font-size: 0.62rem;
+  color: var(--color-text-muted);
+  margin: 2px 0 8px;
+  line-height: 1.4;
+}
+
+.mod-matrix {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+  grid-column: span 2;
+}
+
+.mod-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-panel-bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm, 6px);
+  padding: 5px 8px;
+}
+
+.mod-slot-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  color: var(--color-text-muted);
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mod-slot-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--color-text-muted);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.mod-slot-badge.active {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+
+.mod-slot .mod-slot-src {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.68rem;
+}
+
+.mod-slot .mod-slot-dest {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.68rem;
+}
+
+.mod-slot input[type='range'] {
+  flex: 1.2;
+  min-width: 60px;
+  accent-color: var(--color-accent);
+}
+
+.mod-slot-depth-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--color-text-muted);
+  min-width: 34px;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block-drawer { transition: none; }
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.param {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.param label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}

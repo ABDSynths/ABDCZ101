@@ -2,12 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readAppSources } from './helpers/readAppSources.js';
+import { readBankManagerSources } from './helpers/readBankManagerSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // The Bank Manager library bootstrap + model filter live in the extracted
 // src/ui/bankManager.js module (post-refactor); app.js wires the factory.
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8');
-const bankJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'bankManager.js'), 'utf8');
+const appJs = readAppSources();
+const bankJs = readBankManagerSources();
 
 // El Bank Manager debe restaurar el último banco visitado al arrancar. Los
 // bancos de fábrica tienen IDs ESTABLES (derivados de su fuente .syx), porque

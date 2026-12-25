@@ -1,140 +1,105 @@
 #include "DriveEffect.h"
+#include <algorithm>
 #include <cmath>
 
-namespace CZ101 {
-namespace DSP {
-namespace Effects {
-
-DriveEffect::DriveEffect() : filterChain(juce::dsp::IIR::Coefficients<float>::makeLowShelf(44100.0, 1000.0f, 1.0f, 1.0f))
+namespace CZ101
 {
+namespace DSP
+{
+namespace Effects
+{
+
+DriveEffect::DriveEffect()
+{
+    toneFilter.setMode(abd::dsp::ShelfMode::High);
+    toneFilter.setFrequencyHz(2000.0f);
+    toneFilter.setGainDB(0.0f);
+    toneFilter.prepare(44100.0);
 }
 
-void DriveEffect::prepare(const juce::dsp::ProcessSpec& spec)
+void DriveEffect::prepare(double newSampleRate, int /*maxBlockSize*/, int /*numChannels*/)
 {
-    sampleRate = spec.sampleRate;
-    filterChain.prepare(spec);
-    
-    // Resize temp buffer
-    wetBuffer.setSize((int)spec.numChannels, (int)spec.maximumBlockSize);
-    
-    // Recalculate coefficients with the actual sampleRate
+    sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+    toneFilter.setMode(abd::dsp::ShelfMode::High);
+    toneFilter.setFrequencyHz(2000.0f);
+    toneFilter.prepare(sampleRate);
     setColor(currentColor);
-    
     reset();
 }
 
 void DriveEffect::reset()
 {
-    filterChain.reset();
-    wetBuffer.clear();
+    toneFilter.reset();
 }
 
 void DriveEffect::setAmount(float amount) noexcept
 {
-    currentAmount = juce::jlimit(0.0f, 1.0f, amount);
+    currentAmount = std::clamp(amount, 0.0f, 1.0f);
 }
 
 void DriveEffect::setColor(float color) noexcept
 {
-    currentColor = juce::jlimit(0.0f, 1.0f, color);
-    
-    // Tone Control: High Shelf
-    // 0.0: Dark (-12dB @ 2kHz)
-    // 0.5: Flat
-    // 1.0: Bright (+12dB @ 2kHz)
-    
-    float gainDb = (color - 0.5f) * 24.0f; // -12 to +12 dB
-    float q = 0.707f;
-    float freq = 2000.0f;
-    
-    *filterChain.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, freq, q, juce::Decibels::decibelsToGain(gainDb));
+    currentColor       = std::clamp(color, 0.0f, 1.0f);
+    const float gainDb = (currentColor - 0.5f) * 24.0f; // -12 to +12 dB @ 2 kHz
+    toneFilter.setGainDB(gainDb);
 }
 
 void DriveEffect::setMix(float mix) noexcept
 {
-    currentMix = juce::jlimit(0.0f, 1.0f, mix);
+    currentMix = std::clamp(mix, 0.0f, 1.0f);
 }
 
-float DriveEffect::processSample(float input)
+float DriveEffect::processSample(float input) const noexcept
 {
-    // Soft Clipping with Drive
-    float drive = 1.0f + (currentAmount * 24.0f); // Up to 25x gain
-    float x = input * drive;
-    
-    // Tanh Saturation
-    float saturated = std::tanh(x);
-    
-    // Make-up gain / Headroom
-    return saturated * 0.8f; 
+    const float drive     = 1.0f + (currentAmount * 24.0f); // Up to 25x gain
+    const float saturated = std::tanh(input * drive);
+    return saturated * 0.8f;
 }
 
-void DriveEffect::process(juce::dsp::ProcessContextReplacing<float>& context)
+void DriveEffect::process(float* left, float* right, int numSamples)
 {
-    // Bypass if fully Dry
-    if (currentMix < 0.001f) return;
-    
-    const auto& inputBlock = context.getInputBlock();
-    auto& outputBlock = context.getOutputBlock();
-    const int numChannels = (int)outputBlock.getNumChannels();
-    const int numSamples = (int)outputBlock.getNumSamples();
-    
-    // Ensure wet buffer is big enough (jic block size changes dynamically below max)
-    if (wetBuffer.getNumSamples() < numSamples)
-        wetBuffer.setSize(numChannels, numSamples, true, false, true);
+    if (left == nullptr || numSamples <= 0 || currentMix < 0.001f)
+        return;
 
-    // 1. Copy Dry to Wet Buffer
-    for (int ch = 0; ch < numChannels; ++ch)
+    const float wetGain = currentMix;
+    const float dryGain = 1.0f - currentMix;
+    const bool stereo   = (right != nullptr && right != left);
+
+    for (int i = 0; i < numSamples; ++i)
     {
-        wetBuffer.copyFrom(ch, 0, inputBlock.getChannelPointer(ch), numSamples);
-    }
-    
-    // 2. Process Filters on Wet Buffer
-    juce::dsp::AudioBlock<float> wetBlock(wetBuffer);
-    // Create a context for the wet block
-    // We must use a sub-block to match numSamples
-    auto wetSubBlock = wetBlock.getSubBlock(0, numSamples);
-    juce::dsp::ProcessContextReplacing<float> wetContext(wetSubBlock);
-    
-    filterChain.process(wetContext);
-    
-    // 3. Apply Drive (Saturation) per sample on Wet Buffer
-    for (int ch = 0; ch < numChannels; ++ch)
-    {
-        auto* data = wetBuffer.getWritePointer(ch);
-        for (int i = 0; i < numSamples; ++i)
+        const float dryL = left[i];
+        const float dryR = stereo ? right[i] : dryL;
+
+        float wetL = dryL;
+        float wetR = dryR;
+        toneFilter.processFrame(wetL, wetR);
+
+        wetL = processSample(wetL);
+        if (stereo)
+            wetR = processSample(wetR);
+
+        if (currentMix >= 0.999f)
         {
-            data[i] = processSample(data[i]);
+            left[i] = wetL;
+            if (stereo)
+                right[i] = wetR;
+        }
+        else
+        {
+            left[i] = dryL * dryGain + wetL * wetGain;
+            if (stereo)
+                right[i] = dryR * dryGain + wetR * wetGain;
         }
     }
-    
-    // 4. Mix Wet and Dry into Output
-    // Output = Dry * (1-Mix) + Wet * Mix
-    float wetGain = currentMix;
-    float dryGain = 1.0f - currentMix;
-    
-    // But note: inputBlock and outputBlock might point to the same memory (Replacing)
-    // So 'inputBlock' contents are valid until we write to 'outputBlock'.
-    // Safe standard: 
-    // If Mix is 100%, just copy wet to output.
-    
-    if (currentMix >= 0.999f) // Fully Wet
-    {
-        for (int ch = 0; ch < numChannels; ++ch)
-            juce::FloatVectorOperations::copy(outputBlock.getChannelPointer(ch), wetBuffer.getReadPointer(ch), numSamples);
-    }
-    else
-    {
-        for (int ch = 0; ch < numChannels; ++ch)
-        {
-            auto* out = outputBlock.getChannelPointer(ch);
-            auto* wet = wetBuffer.getReadPointer(ch);
-            // In a replacing context, 'out' already contains 'dry' input data!
-            // So: Out = Out * dryGain + Wet * wetGain
-            
-            juce::FloatVectorOperations::multiply(out, dryGain, numSamples);
-            juce::FloatVectorOperations::addWithMultiply(out, wet, wetGain, numSamples);
-        }
-    }
+}
+
+void DriveEffect::process(abd::synth::AudioBlockView audio)
+{
+    if (audio.getNumChannels() <= 0 || audio.getNumSamples() <= 0)
+        return;
+    float* left  = audio.getWritePointer(0);
+    float* right = (audio.getNumChannels() > 1) ? audio.getWritePointer(1) : nullptr;
+    process(left, right, audio.getNumSamples());
 }
 
 } // namespace Effects

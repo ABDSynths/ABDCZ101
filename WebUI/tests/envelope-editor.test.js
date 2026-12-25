@@ -2,14 +2,29 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readAppSources } from './helpers/readAppSources.js';
+import { readNavbarSources } from './helpers/readNavbarSources.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const indexHtml = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
-const appJs = readFileSync(join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const appJs = readAppSources();
 // The envelope editor internals (state, canvas drawing, controls, undo-arming)
-// live in src/ui/envelopeEditor.js after the app.js split; the wiring
-// (drawer EDIT buttons, openBlockDrawer redraw, undo snapshots) stays in app.js.
-const envJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'envelopeEditor.js'), 'utf8');
+// live in src/ui/envelopeEditor.js (façade) + its parts/ after the app.js split;
+// the wiring (drawer EDIT buttons, openBlockDrawer redraw, undo snapshots)
+// stays in app.js.
+const envJs = [
+  'envelopeEditor.js',
+  'parts/envelope-editor-state.js',
+  'parts/envelope-editor-render.js',
+  'parts/envelope-editor-mini-dco-lfo.js',
+  'parts/envelope-editor-mini-env.js',
+  'parts/envelope-editor-send.js',
+  'parts/envelope-editor-canvas.js',
+  'parts/envelope-editor-controls.js',
+  'parts/envelope-editor-setup.js'
+]
+  .map((f) => readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8'))
+  .join('\n');
 
 // Cada envolvente (DCA/DCW/Pitch) vive en un panel y una sección del drawer
 // independientes, con su propio juego de canvas + controles (IDs sufijados).
@@ -19,7 +34,7 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
   const titles = { dca: 'DCA ENVELOPE', dcw: 'DCW ENVELOPE', pitch: 'PITCH ENVELOPE' };
 
   it('has one surface panel per type with an EDIT button', () => {
-    types.forEach(t => {
+    types.forEach((t) => {
       expect(indexHtml).toContain(`panel-env-${t}`);
       expect(indexHtml).toContain(titles[t]);
       expect(indexHtml).toContain(`id="btn-edit-env-${t}"`);
@@ -27,16 +42,16 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
   });
 
   it('has one drawer section per type', () => {
-    types.forEach(t => {
+    types.forEach((t) => {
       expect(indexHtml).toContain(`data-drawer-section="env-${t}"`);
     });
   });
 
   it('has a full editor (2 lines × canvas/sliders/node/sus/end/copy/paste) per type with suffixed ids', () => {
     const bases = ['canvas-env', 'slider-rate-env', 'slider-level-env', 'lbl-node-env', 'btn-sus-env', 'btn-end-env', 'btn-copy-env', 'btn-paste-env'];
-    types.forEach(t => {
-      [1, 2].forEach(line => {
-        bases.forEach(base => {
+    types.forEach((t) => {
+      [1, 2].forEach((line) => {
+        bases.forEach((base) => {
           expect(indexHtml).toContain(`id="${base}-${t}-line${line}"`);
         });
       });
@@ -52,7 +67,7 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
   });
 
   it('the editor module parametrizes by type key instead of a global activeEnvType', () => {
-    expect(envJs).toContain('const ENV_TYPES = [\'dca\', \'dcw\', \'pitch\']');
+    expect(envJs).toContain("const ENV_TYPES = ['dca', 'dcw', 'pitch']");
     expect(envJs).toContain('ENV_TYPE_INDEX');
     expect(envJs).toContain('ENV_ACCENTS');
     // No more global active env type / shared node selection
@@ -61,8 +76,8 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
     // All editor helpers take (typeKey, lineNum) and build suffixed ids
     expect(envJs).toContain('function drawEnvelope8(typeKey, lineNum)');
     expect(envJs).toContain('function updateEnvelopeControls(typeKey, lineNum)');
-    expect(envJs).toContain('function setupCanvasInteractions(typeKey, lineNum)');
-    expect(envJs).toContain('function setupEnvelopeControlsListeners(typeKey, lineNum)');
+    expect(envJs).toContain('function setupCanvasInteractions(getAudioEngine, pushUndo, typeKey, lineNum)');
+    expect(envJs).toContain('function setupEnvelopeControlsListeners(getAudioEngine, pushUndo, lcdLine1, lcdLine2, typeKey, lineNum)');
     expect(envJs).toContain('`canvas-env-${typeKey}-line${lineNum}`');
     expect(envJs).toContain('`slider-rate-env-${typeKey}-line${lineNum}`');
     // Every control lookup carries the -env- infix like the canvas id, so the
@@ -77,8 +92,8 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
 
   it('setup loops over all types × lines in the engine init', () => {
     expect(envJs).toContain('ENV_TYPES.forEach(typeKey => {');
-    expect(envJs).toContain('setupCanvasInteractions(typeKey, 1);');
-    expect(envJs).toContain('setupEnvelopeControlsListeners(typeKey, 2);');
+    expect(envJs).toContain('setupCanvasInteractions(getAudioEngine, pushUndo, typeKey, 1);');
+    expect(envJs).toContain('setupEnvelopeControlsListeners(getAudioEngine, pushUndo, lcdLine1, lcdLine2, typeKey, 2);');
     expect(envJs).toContain('updateEnvelopeControls(typeKey, 1);');
   });
 
@@ -123,7 +138,7 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
     // capturePatchSnapshot/restorePatchSnapshot already handle envelopeState.
     // Each custom control must arm pushUndo() the same way.
     expect(envJs).toContain("if (!canvas.dataset.undoArmed) {");
-    expect(envJs).toContain('canvas.dataset.undoArmed = \'1\';');
+    expect(envJs).toContain("canvas.dataset.undoArmed = '1';");
     expect(envJs).toContain('pushUndo();');
     expect(envJs).toContain("if (canvas.dataset.undoArmed) canvas.dataset.undoArmed = '';");
     expect(envJs).toContain("if (!el.dataset.undoArmed) {").length > 0;
@@ -132,9 +147,9 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
     // Discrete actions arm once per click
     expect(envJs).toContain("btnSus.addEventListener('click', () => {").length > 0;
     expect(envJs).toContain("btnEnd.addEventListener('click', () => {").length > 0;
-    expect(envJs).toContain('pushUndo();\n        env.rates = [...envClipboard.rates];');
+    expect(envJs).toContain('pushUndo();\n      env.rates = [...envClipboard.rates];');
     // capturePatchSnapshot already captures envelopeState for undo/redo parity
-    const navbarJs = readFileSync(join(__dirname, '..', 'src', 'ui', 'navbar.js'), 'utf8');
+    const navbarJs = readNavbarSources();
     expect(navbarJs).toContain('envelopes: JSON.parse(JSON.stringify(envelopeState))');
   });
 
@@ -142,8 +157,8 @@ describe('envelope editor split by type (DCA/DCW/Pitch)', () => {
     // The old .graph-buttons column (rotated 14px-wide text) next to each graph
     // is gone; the canvas now spans the full graph row and COPY/PASTE live next
     // to SUS/END in the controls row.
-    types.forEach(t => {
-      [1, 2].forEach(line => {
+    types.forEach((t) => {
+      [1, 2].forEach((line) => {
         expect(indexHtml).not.toContain(`graph-buttons`);
         const controlsRow = indexHtml.slice(
           indexHtml.indexOf(`id="btn-sus-env-${t}-line${line}"`) - 400,
