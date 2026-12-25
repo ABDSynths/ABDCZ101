@@ -115,18 +115,9 @@ void applyWasmPreset(const WasmPreset& preset)
     }
 
     // Ensure filters are fully open by default for classic presets/imports
-    if (preset.parameters.find("MODERN_LPF_CUTOFF") == preset.parameters.end())
-    {
-        wasm_set_param("MODERN_LPF_CUTOFF", 1.0f); // 20000 Hz (fully open)
-    }
-    if (preset.parameters.find("MODERN_LPF_RESO") == preset.parameters.end())
-    {
-        wasm_set_param("MODERN_LPF_RESO", 0.0f); // 0.0 (no resonance)
-    }
-    if (preset.parameters.find("MODERN_HPF_CUTOFF") == preset.parameters.end())
-    {
-        wasm_set_param("MODERN_HPF_CUTOFF", 0.0f); // 20 Hz (fully open)
-    }
+    if (preset.parameters.find("MODERN_LPF_CUTOFF") == preset.parameters.end()) wasm_set_param("MODERN_LPF_CUTOFF", 1.0f);
+    if (preset.parameters.find("MODERN_LPF_RESO") == preset.parameters.end()) wasm_set_param("MODERN_LPF_RESO", 0.0f);
+    if (preset.parameters.find("MODERN_HPF_CUTOFF") == preset.parameters.end()) wasm_set_param("MODERN_HPF_CUTOFF", 0.0f);
 
     // 2. Set 8-stage envelopes
     auto applyEnv = [](const WasmEnvelope& env, int type, int line) {
@@ -139,21 +130,9 @@ void applyWasmPreset(const WasmPreset& preset)
             else if (type == 2)
                 gVoiceManager.setDCAStage(line, i, env.rates[i], env.levels[i]);
         }
-        if (type == 0)
-        {
-            gVoiceManager.setPitchSustainPoint(line, env.sustainPoint);
-            gVoiceManager.setPitchEndPoint(line, env.endPoint);
-        }
-        else if (type == 1)
-        {
-            gVoiceManager.setDCWSustainPoint(line, env.sustainPoint);
-            gVoiceManager.setDCWEndPoint(line, env.endPoint);
-        }
-        else if (type == 2)
-        {
-            gVoiceManager.setDCASustainPoint(line, env.sustainPoint);
-            gVoiceManager.setDCAEndPoint(line, env.endPoint);
-        }
+        if (type == 0) { gVoiceManager.setPitchSustainPoint(line, env.sustainPoint); gVoiceManager.setPitchEndPoint(line, env.endPoint); }
+        else if (type == 1) { gVoiceManager.setDCWSustainPoint(line, env.sustainPoint); gVoiceManager.setDCWEndPoint(line, env.endPoint); }
+        else if (type == 2) { gVoiceManager.setDCASustainPoint(line, env.sustainPoint); gVoiceManager.setDCAEndPoint(line, env.endPoint); }
     };
 
     applyEnv(preset.pitchEnv, 0, 1);
@@ -207,21 +186,9 @@ EMSCRIPTEN_KEEPALIVE void wasm_save_preset(int index, const char* name)
             env.rates[i]  = r;
             env.levels[i] = l;
         }
-        if (type == 0)
-        {
-            env.sustainPoint = gVoiceManager.getPitchSustainPoint(line);
-            env.endPoint     = gVoiceManager.getPitchEndPoint(line);
-        }
-        else if (type == 1)
-        {
-            env.sustainPoint = gVoiceManager.getDCWSustainPoint(line);
-            env.endPoint     = gVoiceManager.getDCWEndPoint(line);
-        }
-        else if (type == 2)
-        {
-            env.sustainPoint = gVoiceManager.getDCASustainPoint(line);
-            env.endPoint     = gVoiceManager.getDCAEndPoint(line);
-        }
+        if (type == 0) { env.sustainPoint = gVoiceManager.getPitchSustainPoint(line); env.endPoint = gVoiceManager.getPitchEndPoint(line); }
+        else if (type == 1) { env.sustainPoint = gVoiceManager.getDCWSustainPoint(line); env.endPoint = gVoiceManager.getDCWEndPoint(line); }
+        else if (type == 2) { env.sustainPoint = gVoiceManager.getDCASustainPoint(line); env.endPoint = gVoiceManager.getDCAEndPoint(line); }
     };
 
     snapshotEnv(p.pitchEnv, 0, 1);
@@ -273,18 +240,9 @@ EMSCRIPTEN_KEEPALIVE void wasm_move_preset(int fromIndex, int toIndex)
     gPresets.insert(gPresets.begin() + toIndex, p);
 
     // Track the active preset across the move, same as PresetManager::movePreset.
-    if (gCurrentPresetIndex == fromIndex)
-    {
-        gCurrentPresetIndex = toIndex;
-    }
-    else if (fromIndex < gCurrentPresetIndex && toIndex >= gCurrentPresetIndex)
-    {
-        gCurrentPresetIndex--;
-    }
-    else if (fromIndex > gCurrentPresetIndex && toIndex <= gCurrentPresetIndex)
-    {
-        gCurrentPresetIndex++;
-    }
+    if (gCurrentPresetIndex == fromIndex) gCurrentPresetIndex = toIndex;
+    else if (fromIndex < gCurrentPresetIndex && toIndex >= gCurrentPresetIndex) gCurrentPresetIndex--;
+    else if (fromIndex > gCurrentPresetIndex && toIndex <= gCurrentPresetIndex) gCurrentPresetIndex++;
 }
 
 EMSCRIPTEN_KEEPALIVE int wasm_get_preset_count()

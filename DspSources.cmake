@@ -12,6 +12,7 @@
 set(CZ101_DSP_SOURCES_WASM
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/Voice.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceEnvelopes.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceSnapshot.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceModulation.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceRender.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceManager.cpp"
@@ -43,6 +44,7 @@ set(CZ101_DSP_SOURCES_WASM
     "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmEnvelopes.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmMacros.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmParamHandlers.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmParamHandlersModArp.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmParams.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Wasm/WasmPresets.cpp"
 )
@@ -51,6 +53,7 @@ set(CZ101_DSP_SOURCES_WASM
 set(CZ101_CORE_PURE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/Voice.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceEnvelopes.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceSnapshot.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceModulation.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceRender.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Source/Core/VoiceManager.cpp"

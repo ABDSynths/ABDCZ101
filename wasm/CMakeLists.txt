@@ -27,6 +27,7 @@ add_executable(cz101_dsp
     # --- WASM Bridge (split into focused modules) ---
     ${SRC_ROOT}/Wasm/WasmBridge.cpp
     ${SRC_ROOT}/Wasm/WasmParamHandlers.cpp
+    ${SRC_ROOT}/Wasm/WasmParamHandlersModArp.cpp
     ${SRC_ROOT}/Wasm/WasmParams.cpp
     ${SRC_ROOT}/Wasm/WasmPresets.cpp
     ${SRC_ROOT}/Wasm/WasmBank.cpp

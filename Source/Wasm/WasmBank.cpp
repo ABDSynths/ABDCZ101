@@ -38,33 +38,16 @@ CZ101::State::Preset getActivePreset(const char* name)
 
     // Read envelope values from gVoiceManager
     auto readEnv = [](CZ101::State::EnvelopeData& env, int type, int line) {
-        for (int i = 0; i < 8; ++i)
-        {
+        for (int i = 0; i < 8; ++i) {
             float r = 0.0f, l = 0.0f;
-            if (type == 0)
-                gVoiceManager.getPitchStage(line, i, r, l);
-            else if (type == 1)
-                gVoiceManager.getDCWStage(line, i, r, l);
-            else if (type == 2)
-                gVoiceManager.getDCAStage(line, i, r, l);
-            env.rates[i]  = r;
-            env.levels[i] = l;
+            if (type == 0) gVoiceManager.getPitchStage(line, i, r, l);
+            else if (type == 1) gVoiceManager.getDCWStage(line, i, r, l);
+            else if (type == 2) gVoiceManager.getDCAStage(line, i, r, l);
+            env.rates[i] = r; env.levels[i] = l;
         }
-        if (type == 0)
-        {
-            env.sustainPoint = gVoiceManager.getPitchSustainPoint(line);
-            env.endPoint     = gVoiceManager.getPitchEndPoint(line);
-        }
-        else if (type == 1)
-        {
-            env.sustainPoint = gVoiceManager.getDCWSustainPoint(line);
-            env.endPoint     = gVoiceManager.getDCWEndPoint(line);
-        }
-        else if (type == 2)
-        {
-            env.sustainPoint = gVoiceManager.getDCASustainPoint(line);
-            env.endPoint     = gVoiceManager.getDCAEndPoint(line);
-        }
+        if (type == 0) { env.sustainPoint = gVoiceManager.getPitchSustainPoint(line); env.endPoint = gVoiceManager.getPitchEndPoint(line); }
+        else if (type == 1) { env.sustainPoint = gVoiceManager.getDCWSustainPoint(line); env.endPoint = gVoiceManager.getDCWEndPoint(line); }
+        else if (type == 2) { env.sustainPoint = gVoiceManager.getDCASustainPoint(line); env.endPoint = gVoiceManager.getDCAEndPoint(line); }
     };
 
     readEnv(p.pitchEnv, 0, 1);
@@ -85,32 +68,15 @@ void appendEscaped(std::string& out, std::string_view in)
     {
         switch (c)
         {
-            case '"':
-                out += "\\\"";
-                break;
-            case '\\':
-                out += "\\\\";
-                break;
-            case '\n':
-                out += "\\n";
-                break;
-            case '\r':
-                out += "\\r";
-                break;
-            case '\t':
-                out += "\\t";
-                break;
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
             default:
-                if (static_cast<unsigned char>(c) < 0x20)
-                {
-                    char buf[7];
-                    std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c) & 0xFFu);
-                    out += buf;
-                }
-                else
-                {
-                    out.push_back(c);
-                }
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    char buf[7]; std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c) & 0xFFu); out += buf;
+                } else { out.push_back(c); }
         }
     }
     out.push_back('"');
@@ -202,15 +168,7 @@ EMSCRIPTEN_KEEPALIVE void wasm_load_bank(const char* jsonStr)
     abd::synth::json::JsonValue data;
     if (!abd::synth::json::parseJson(jsonStr, data)) return;
 
-    const abd::synth::json::JsonValue* presetsArray = nullptr;
-    if (data.isObject())
-    {
-        presetsArray = data.find("presets");
-    }
-    else if (data.isArray())
-    {
-        presetsArray = &data;
-    }
+    const abd::synth::json::JsonValue* presetsArray = data.isObject() ? data.find("presets") : (data.isArray() ? &data : nullptr);
     if (presetsArray == nullptr || !presetsArray->isArray()) return;
 
     std::vector<WasmPreset> newPresets;
