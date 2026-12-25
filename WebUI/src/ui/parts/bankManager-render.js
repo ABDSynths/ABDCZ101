@@ -25,7 +25,7 @@ export function createRenderFunctions(deps, state) {
     (bankLib.banks || [])
       .filter(b => !model || b.model === model)
       .forEach(b => {
-        const opt = new Option(`${b.readOnly ? '🔒 ' : ''}${b.name} (${describeModel(b.model)})`, b.id);
+        const opt = new Option(`${b.readOnly ? '[RO] ' : ''}${b.name} (${describeModel(b.model)})`, b.id);
         if (b.id === bankLib.activeBankId) opt.selected = true;
         bankSelect.appendChild(opt);
       });
