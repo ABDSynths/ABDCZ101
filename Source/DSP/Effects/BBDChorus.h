@@ -1,4 +1,7 @@
 #pragma once
+// Regla c (O1): Divergencia intencionada respecto a DspEffects/JunoBBD.h.
+// Modela especificamente la etapa MN3009/MN3101 de Casio CZ-3000/5000/1 acoplada
+// al motor CZ, verificada por Tests/fixtures/audio_baseline.json.
 #include "../Modulation/LFO.h" // Correct path from DSP/Effects
 #include <algorithm>
 #include <array>
