@@ -32,7 +32,7 @@ describe('AutoUpdater Integration in ABDCZ101 WebUI', () => {
 
     expect(js).toContain("from '@abdsynths/shared/components'");
     expect(js).toContain('createAboutDialog(');
-    expect(js).toContain("repo: 'ajabadia/ABDCZ101'");
+    expect(js).toContain("repo: 'ABDSynths/ABDCZ101'");
     expect(js).toContain('aboutDialog?.open()');
     expect(js).toContain('aboutDialog?.checkForUpdates()');
   });

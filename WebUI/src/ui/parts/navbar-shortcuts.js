@@ -40,7 +40,7 @@ export function createShortcutFunctions(deps, state) {
         buildInfo: 'CZ-101 WASM core (shared with native) — web interface.',
         author: 'ABDSynths',
         copyright: '© 2026 ABDSynths',
-        repo: 'ajabadia/ABDCZ101',
+        repo: 'ABDSynths/ABDCZ101',
         getJuceBackend: resolveBackend,
       })
     : null;
